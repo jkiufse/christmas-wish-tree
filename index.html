@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v42 | swipe-tree-to-start-gradual-snow -->
+  <!-- BUILD: 2026-12-25-v43 | reliable-swipe-snow-and-whole-tree-sway -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1212,7 +1212,7 @@ window.ready = false;
       // together around the trunk base. No tree particles detach or fade away.
       float shakeAge = (uTime - uShakeTime) * uTapRate;
       if (uShakeAmp > 0.001 && shakeAge >= 0.0 && shakeAge < 3.6
-          && (kind < 1.5 || (kind > 8.5 && kind < 9.5))) {
+          && (kind < 2.5 || (kind > 8.5 && kind < 9.5))) {
         float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
         float envelope = exp(-shakeAge * 1.05);
         float waveX = sin(shakeAge * 8.2) * 0.39 * uShakeAmp * envelope;
@@ -2610,7 +2610,7 @@ window.ready = false;
   const orbitStage = document.getElementById('stage');
   let orbitPointer = null;
   let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
-  let orbitDownAt = 0;
+  let orbitDownAt = 0, orbitShakeTriggered = false;
   window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
   let nextTapSlot = 0;
   orbitStage.style.touchAction = 'none';
@@ -2622,6 +2622,7 @@ window.ready = false;
     orbitLastY = orbitDownY = ev.clientY;
     orbitDownAt = performance.now();
     orbitDragged = false;
+    orbitShakeTriggered = false;
     try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
     ev.preventDefault();
   }, { passive: false });
@@ -2629,7 +2630,14 @@ window.ready = false;
     if (orbitPointer !== ev.pointerId) return;
     const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
-    if (Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) > 9) orbitDragged = true;
+    const gestureDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
+    if (gestureDistance > 9) orbitDragged = true;
+    // 在滑动过程中立即触发，避免微信内置浏览器偶发丢失 pointerup 导致不下雪。
+    if (orbitDragged && !orbitShakeTriggered && gestureDistance > 18
+        && performance.now() - orbitDownAt < 3500) {
+      orbitShakeTriggered = true;
+      triggerTreeShake(clamp(gestureDistance / 105, 1.05, 1.65));
+    }
     if (orbitDragged) {
       window.__userOrbit.yaw -= dx * 0.012;
       window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.010, -1.48, 1.48);
@@ -2643,10 +2651,9 @@ window.ready = false;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
     // A short, gentle swipe is enough to shake the tree; keep ordinary taps unaffected.
-    if (orbitDragged && swipeDistance > 18 && swipeDuration < 2400) {
-      treeShakeTime = lastT;
-      treeShakeAmp = clamp(swipeDistance / 105, 1.05, 1.65);
-      window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:treeShakeAmp}}));
+    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 18 && swipeDuration < 3500) {
+      orbitShakeTriggered = true;
+      triggerTreeShake(clamp(swipeDistance / 105, 1.05, 1.65));
     }
     if (!orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
@@ -2857,8 +2864,12 @@ window.ready = false;
   }
   const snowButton=document.getElementById('snowOff');
   function beginSnow(){
-    if(snowStarted||fadeSnow)return;
-    snowStarted=true;snowLevel=.025;document.body.classList.add('snow-ready');
+    if(snowStarted&&!fadeSnow)return;
+    // 关闭过的雪景允许再次由滑动触发；恢复画布与按钮状态。
+    fadeSnow=false;snowStarted=true;snowLevel=.025;
+    canvas.style.display='block';
+    if(snowButton){snowButton.disabled=false;snowButton.textContent='关闭飘雪';}
+    document.body.classList.add('snow-ready');
     last=0;if(!document.hidden&&!raf)raf=requestAnimationFrame(frame);
   }
   function triggerTreeShake(amp){
