@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- pages-redeploy-2026-12-24 -->
+<!-- v50-natural-fine-snow-particles -->
 </head>
 <body>
 <div id="stage">
@@ -2883,17 +2883,17 @@ window.ready = false;
   let w=0,h=0,dpr=1,flakes=[],raf=0,last=0,wind=0,windTarget=0,windClock=0;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
   const mobile=matchMedia('(max-width:700px)').matches;
-  // 雪从稀疏小雪逐步增加为大片雪花；粒子在天空飘落，不从树枝脱落。
-  const count=mobile?300:480;
+  // 高密度细雪：以微小、半透明的雪粒为主，少量近景柔焦雪点拉开空间层次。
+  const count=mobile?360:560;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
+    const r=depth<.68?rand(.42,1.15):depth<.93?rand(1.15,2.05):rand(2.05,3.15);
     return {x:rand(-24,w+24),y:initial?rand(-h,h):rand(-70,-12),depth,birth:Math.random(),
-      r:depth<.42?rand(1.4,2.5):depth<.82?rand(2.5,4.8):rand(4.8,8),
-      vy:depth<.42?rand(38,55):depth<.82?rand(55,82):rand(78,108),
-      vx:rand(-8,8),phase:rand(0,Math.PI*2),sway:rand(7,22),
-      alpha:depth<.42?rand(.68,.86):depth<.82?rand(.82,.96):rand(.9,1),
-      rot:rand(0,Math.PI*2),spin:rand(-.45,.45),blur:0};
+      r,vy:depth<.68?rand(24,42):depth<.93?rand(38,62):rand(52,78),
+      vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(3,12),
+      alpha:depth<.68?rand(.28,.52):depth<.93?rand(.38,.66):rand(.3,.54),
+      rot:rand(0,Math.PI*2),spin:rand(-.22,.22),blur:depth>.93?rand(.35,.85):depth>.68?rand(.08,.28):0};
   }
   function resize(){
     dpr=Math.min(window.devicePixelRatio||1,1.5);w=window.innerWidth;h=window.innerHeight;
@@ -2902,11 +2902,22 @@ window.ready = false;
     flakes=Array.from({length:count},()=>makeFlake(true));
   }
   function drawFlake(f,a){
-    ctx.save();ctx.translate(f.x,f.y);ctx.scale(.32+.68*snowLevel,.32+.68*snowLevel);ctx.rotate(f.rot);ctx.globalAlpha=a;
-    ctx.fillStyle='rgba(247,249,255,1)';ctx.beginPath();ctx.arc(0,0,f.r,0,Math.PI*2);ctx.fill();
-    if(f.r>2.7){
-      ctx.strokeStyle='rgba(247,249,255,.88)';ctx.lineWidth=Math.max(.7,f.r*.19);ctx.lineCap='round';
-      for(let k=0;k<3;k++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(0,-f.r*1.35);ctx.lineTo(0,f.r*1.35);ctx.moveTo(0,-f.r*.68);ctx.lineTo(-f.r*.38,-f.r);ctx.moveTo(0,-f.r*.68);ctx.lineTo(f.r*.38,-f.r);ctx.stroke();}
+    const radius=f.r*(.78+.22*snowLevel);
+    ctx.save();ctx.translate(f.x,f.y);ctx.globalAlpha=a;
+    // 远处是细小清晰雪点，近处是边缘柔和的微光雪粒，避免卡通六角贴图。
+    if(f.blur>.3){
+      const g=ctx.createRadialGradient(0,0,0,0,0,radius*1.9);
+      g.addColorStop(0,'rgba(255,255,255,.92)');
+      g.addColorStop(.34,'rgba(238,244,255,.48)');
+      g.addColorStop(1,'rgba(220,232,255,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,radius*1.9,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.fillStyle='rgba(245,249,255,.92)';
+      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
+      if(radius>1.7){
+        ctx.globalAlpha=a*.28;ctx.fillStyle='rgba(255,255,255,1)';
+        ctx.beginPath();ctx.arc(-radius*.22,-radius*.2,radius*.32,0,Math.PI*2);ctx.fill();
+      }
     }
     ctx.restore();
   }
