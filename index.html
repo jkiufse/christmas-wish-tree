@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v74 | dedicated-solid-crown-fragment-and-point-size -->
+  <!-- BUILD: 2026-12-25-v75 | crown-topper-size-minus-10-percent -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1284,9 +1284,9 @@ window.ready = false;
                   : (kind > 2.5 && kind < 3.5) ? 3.8
                   : (kind > 3.5 && kind < 4.5) ? 1.4
                   : 2.05;
-      float crownScale = (kind > 12.5 && kind < 13.5) ? 1.85 : 1.0;
-      float crownMin = (kind > 12.5 && kind < 13.5) ? 4.0 : minPt;
-      float crownMax = (kind > 12.5 && kind < 13.5) ? 28.0 : maxPt;
+      float crownScale = (kind > 12.5 && kind < 13.5) ? 1.665 : 1.0;
+      float crownMin = (kind > 12.5 && kind < 13.5) ? 3.6 : minPt;
+      float crownMax = (kind > 12.5 && kind < 13.5) ? 25.2 : maxPt;
       gl_PointSize = clamp(sz * (uHeight * 0.52) / dist * crownScale, crownMin, crownMax);
     }
   `, `#version 300 es
