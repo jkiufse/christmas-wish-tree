@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v70 | smaller-solid-star-stronger-bow-no-pre-firework-halo -->
+  <!-- BUILD: 2026-12-25-v71 | fix-crown-particle-kinds-solid-star-visible-red-bow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1766,7 +1766,7 @@ window.ready = false;
           Math.min(1.25, c[0] * facetShade + (highlight ? 0.12 : 0)),
           Math.min(1.20, c[1] * facetShade + (highlight ? 0.10 : 0)),
           Math.min(1.10, c[2] * facetShade + (highlight ? 0.07 : 0)),
-          0.036 + rng() * 0.014, 3.0, 0.0);
+          0.062 + rng() * 0.014, 6.0, 0.0);
       }
     }
   }
@@ -1780,7 +1780,7 @@ window.ready = false;
         const u = i / 14, v = j / 14, w = 1 - u - v;
         pushP(a[0] * u + b[0] * v, topY + a[1] * u + b[1] * v,
           -0.25 * w - 0.10 * (u + v),
-          0.76, 0.43, 0.075, 0.040 + rng() * 0.012, 3.0, 0.0);
+          0.76, 0.43, 0.075, 0.058 + rng() * 0.012, 6.0, 0.0);
       }
     }
   }
@@ -1796,7 +1796,7 @@ window.ready = false;
         const f = d / 5;
         pushP(x, topY + y, starRimZ * (1 - f) - 0.30 * f,
           1.00, 0.70 + 0.20 * (1 - f), 0.20 + 0.28 * (1 - f),
-          0.060 + rng() * 0.020, 3.0, 0.0);
+          0.082 + rng() * 0.020, 6.0, 0.0);
       }
     }
     // Fine polished edge highlight on the five outer tips.
@@ -1804,13 +1804,13 @@ window.ready = false;
       const t = j / 24;
       pushP(p[0] * (1 - t) + q[0] * t,
         topY + p[1] * (1 - t) + q[1] * t,
-        0.145, 1.00, 0.91, 0.56, 0.052, 3.0, 0.0);
+        0.145, 1.00, 0.91, 0.56, 0.052, 6.0, 0.0);
     }
   }
 
   // Small central champagne glint only; it no longer masks the solid star with a giant flare.
-  pushP(0, topY, 0.38, 1.00, 0.98, 0.82, 0.19, 5.0, 0.99);
-  pushP(0, topY, 0.39, 1.00, 0.78, 0.30, 0.10, 5.0, 0.99);
+  pushP(0, topY, 0.38, 1.00, 0.98, 0.82, 0.19, 6.0, 0.0);
+  pushP(0, topY, 0.39, 1.00, 0.78, 0.30, 0.10, 6.0, 0.0);
 
   // A dimensional ruby-red satin bow immediately beneath the five-point star.
   const bowY = -0.76;
@@ -1831,14 +1831,14 @@ window.ready = false;
           highlight ? bowLight[0] : bowRed[0],
           highlight ? bowLight[1] : bowRed[1],
           highlight ? bowLight[2] : bowRed[2],
-          0.043 + rng() * 0.018, 3.0, 0.0);
+          0.066 + rng() * 0.018, 6.0, 0.0);
       }
     }
     for (let j = 0; j < 90; j++) {
       const t = j / 89;
       pushP(side * (0.10 + 0.29 * t),
         topY + bowY + 0.12 * Math.sin(t * Math.PI) * (side > 0 ? 1 : -1),
-        0.315, 1.00, 0.30, 0.32, 0.065, 3.0, 0.0);
+        0.315, 1.00, 0.30, 0.32, 0.085, 6.0, 0.0);
     }
   }
   // Two curved, tapered hanging satin tails with brighter rolled edges.
@@ -1858,7 +1858,7 @@ window.ready = false;
           edge ? bowLight[0] : bowRed[0],
           edge ? bowLight[1] : bowRed[1],
           edge ? bowLight[2] : bowRed[2],
-          0.052 + rng() * 0.018, 3.0, 0.0);
+          0.052 + rng() * 0.018, 6.0, 0.0);
       }
     }
   }
@@ -1872,7 +1872,7 @@ window.ready = false;
       front ? bowLight[0] : bowDark[0],
       front ? bowLight[1] : bowDark[1],
       front ? bowLight[2] : bowDark[2],
-      0.070 + rng() * 0.025, 3.0, 0.0);
+      0.090 + rng() * 0.025, 6.0, 0.0);
   }
 
   // Layer 7 (Kind 6): 36,000 OPULENT IMPERIAL GILDED ASTROLABE STAR-RINGS + SLEEK JEWEL GEMS + WAKES + CORE!
