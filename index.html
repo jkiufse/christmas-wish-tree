@@ -778,10 +778,10 @@ window.ready = false;
           float surfaceWave = sin(ringDelta * 3.9) * waveEnvelope;
           float fineWave = sin(ringDelta * 7.2 - 0.8) * exp(-abs(ringDelta) * 0.78) * exp(-touchAge * 0.62);
           float crestLight = exp(-ringDelta * ringDelta * 1.65) * exp(-touchAge * 0.52);
-          pos.y += surfaceWave * 0.62 + fineWave * 0.16 + crestLight * 0.12;
-          pos.xz += touchDir * (cos(ringDelta * 3.9) * waveEnvelope * 0.13);
-          col += vec3(0.30, 0.62, 0.86) * (max(0.0, surfaceWave) * 0.72 + crestLight * 0.78);
-          sz *= 1.0 + max(0.0, surfaceWave) * 0.72 + crestLight * 0.48;
+          pos.y += surfaceWave * 0.28 + fineWave * 0.07 + crestLight * 0.045;
+          pos.xz += touchDir * (cos(ringDelta * 3.9) * waveEnvelope * 0.055);
+          col += vec3(0.22, 0.42, 0.62) * (max(0.0, surfaceWave) * 0.34 + crestLight * 0.36);
+          sz *= 1.0 + max(0.0, surfaceWave) * 0.28 + crestLight * 0.18;
         }
 
         // Preserve vivid sapphire-blue & molten-gold swirls + ice-blue/gold dual-tone beat ripples + trunk contrast!
