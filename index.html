@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v42 | align-ripple-idle-clock -->
+  <!-- BUILD: 2026-12-24-v43 | organic-swell-phase-disturbance -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -747,16 +747,18 @@ window.ready = false;
         float swell = sin(rDist * 2.1 - uTime * 2.9) * 0.095 + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1) * 0.042;
         swell *= smoothstep(0.35, 1.8, rDist) * (0.75 + 0.45 * uBeatPulse);
 
-        // A touch gently disturbs the same broad ocean swell — no added neon ring or separate effect.
+        // A touch bends the existing ocean swells in place; it does not create a separate circular wave.
         float touchAge = uTime - uTouchRipple.z;
         if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
           vec2 touchOffset = pos.xz - uTouchRipple.xy;
           float touchDist = length(touchOffset);
-          // 快速显现：轻触后立即扰动原有海面波形，随后自然衰减。
-          float touchFade = exp(-touchAge * 0.62) * exp(-touchDist * 0.075) * smoothstep(0.0, 0.16, touchAge);
-          float touchSwell = sin(touchDist * 2.1 - touchAge * 3.2) * 0.095
-                           + cos(touchDist * 3.8 + touchOffset.x * 0.6 - touchAge * 2.4) * 0.042;
-          swell += touchSwell * touchFade * 1.35;
+          // A broad, soft phase disturbance travels through the original swell pattern and fades naturally.
+          float touchInfluence = exp(-touchDist * 0.38) * exp(-touchAge * 0.72)
+                               * smoothstep(0.0, 0.12, touchAge);
+          float phaseBend = sin(touchAge * 2.1 - touchDist * 1.15) * 0.55;
+          float touchedSwell = sin(rDist * 2.1 - uTime * 2.9 + phaseBend) * 0.095
+                             + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1 + phaseBend * 0.7) * 0.042;
+          swell = mix(swell, touchedSwell, clamp(touchInfluence * 1.15, 0.0, 0.78));
         }
 
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
