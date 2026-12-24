@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v30 | native-star-sea-water-ripples -->
+  <!-- BUILD: 2026-12-25-v31 | robust-star-sea-tap-ripples -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -774,8 +774,8 @@ window.ready = false;
             float delta = d - front;
             float envelope = exp(-pow(delta * 0.92, 2.0)) * exp(-age * 0.48) * smoothstep(0.0, 0.16, age);
             float wave = sin(delta * 5.2) * envelope;
-            tapSwell += wave * 0.085;
-            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.012);
+            tapSwell += wave * 0.24;
+            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.035);
           }
         }
         if (uTap1Active > 0.5) {
@@ -790,8 +790,8 @@ window.ready = false;
             float delta = d - front;
             float envelope = exp(-pow(delta * 0.92, 2.0)) * exp(-age * 0.48) * smoothstep(0.0, 0.16, age);
             float wave = sin(delta * 5.2) * envelope;
-            tapSwell += wave * 0.085;
-            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.012);
+            tapSwell += wave * 0.24;
+            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.035);
           }
         }
         if (uTap2Active > 0.5) {
@@ -806,8 +806,8 @@ window.ready = false;
             float delta = d - front;
             float envelope = exp(-pow(delta * 0.92, 2.0)) * exp(-age * 0.48) * smoothstep(0.0, 0.16, age);
             float wave = sin(delta * 5.2) * envelope;
-            tapSwell += wave * 0.085;
-            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.012);
+            tapSwell += wave * 0.24;
+            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.035);
           }
         }
         pos.xz += tapOffset;
@@ -2274,10 +2274,17 @@ window.ready = false;
       forward[1] + right[1] * nx * tanHalf * (W/H) + cameraUp[1] * ny * tanHalf,
       forward[2] + right[2] * nx * tanHalf * (W/H) + cameraUp[2] * ny * tanHalf
     ]);
-    if (dir[1] >= -0.0001) return null;
-    const distance = (floorY - eye[1]) / dir[1];
-    if (distance <= 0) return null;
-    return [eye[0] + dir[0] * distance, eye[2] + dir[2] * distance];
+    // A grazing/upward ray can occur on narrow mobile viewports. Keep a
+    // world-space fallback instead of silently dropping the tap.
+    let distance = dir[1] < -0.0001 ? (floorY - eye[1]) / dir[1] : 8.0;
+    if (!Number.isFinite(distance) || distance <= 0) distance = 8.0;
+    let px = eye[0] + dir[0] * distance;
+    let pz = eye[2] + dir[2] * distance;
+    // The visible star-sea particle field ends at radius 13.2; keep the
+    // impact inside its active area even when the camera ray reaches farther.
+    const radius = Math.hypot(px, pz);
+    if (radius > 11.5) { const k = 11.5 / radius; px *= k; pz *= k; }
+    return [px, pz];
   }
 
   window.render = function(t) {
