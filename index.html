@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v36 | tree-sway-and-visible-snow -->
+  <!-- BUILD: 2026-12-25-v37 | stronger-tree-sway-heavy-particle-snow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1210,13 +1210,13 @@ window.ready = false;
           && (kind < 1.5 || (kind > 8.5 && kind < 9.5))) {
         float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
         float envelope = exp(-shakeAge * 1.05);
-        float waveX = sin(shakeAge * 8.2) * 0.19 * uShakeAmp * envelope;
-        float waveZ = sin(shakeAge * 7.1 + 0.8) * 0.12 * uShakeAmp * envelope;
-        float trunkWeight = (kind > 8.5 && kind < 9.5) ? 0.62 : 1.0;
+        float waveX = sin(shakeAge * 8.2) * 0.29 * uShakeAmp * envelope;
+        float waveZ = sin(shakeAge * 7.1 + 0.8) * 0.19 * uShakeAmp * envelope;
+        float trunkWeight = (kind > 8.5 && kind < 9.5) ? 0.78 : 1.0;
         float heightWeight = kind > 8.5 ? clamp((pos.y + 2.65) / 2.2, 0.0, 1.0) : h;
         pos.x += heightWeight * waveX * trunkWeight;
         pos.z += heightWeight * waveZ * trunkWeight;
-        pos.x += heightWeight * sin(shakeAge * 8.2 + 0.45) * 0.035 * uShakeAmp * envelope;
+        pos.x += heightWeight * sin(shakeAge * 8.2 + 0.45) * 0.055 * uShakeAmp * envelope;
       }
 
       vec4 clip = uVP * vec4(pos, 1.0);
@@ -2639,7 +2639,7 @@ window.ready = false;
     // A deliberate, quick swipe shakes the tree; slow drags remain camera controls.
     if (orbitDragged && swipeDistance > 45 && swipeDuration < 1500) {
       treeShakeTime = lastT;
-      treeShakeAmp = clamp(swipeDistance / 180, 0.72, 1.25);
+      treeShakeAmp = clamp(swipeDistance / 155, 0.90, 1.55);
     }
     if (!orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
@@ -2818,18 +2818,19 @@ window.ready = false;
   if(!ctx)return;
   let w=0,h=0,dpr=1,flakes=[],raf=0,last=0,wind=0,windTarget=0,windClock=0;
   const mobile=matchMedia('(max-width:700px)').matches;
-  const count=mobile?112:190;
+  // 密集、清晰、大小分层的雪粒子：近景大雪花，远景细雪点。
+  const count=mobile?230:380;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
     return {
-      x:rand(-20,w+20),y:initial?rand(-h,h):rand(-45,-10),depth,
-      r:depth<.55?rand(.55,1.15):depth<.86?rand(1.15,2.0):rand(2.0,3.0),
-      vy:depth<.55?rand(20,34):depth<.86?rand(34,52):rand(48,72),
-      vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(5,17),
-      alpha:depth<.55?rand(.22,.42):depth<.86?rand(.32,.58):rand(.42,.72),
-      rot:rand(0,Math.PI*2),spin:rand(-.7,.7),
-      blur:depth>.92?rand(.5,1.1):0
+      x:rand(-24,w+24),y:initial?rand(-h,h):rand(-70,-12),depth,
+      r:depth<.48?rand(1.0,2.0):depth<.84?rand(2.0,3.8):rand(3.8,6.0),
+      vy:depth<.48?rand(32,48):depth<.84?rand(48,70):rand(68,92),
+      vx:rand(-8,8),phase:rand(0,Math.PI*2),sway:rand(7,22),
+      alpha:depth<.48?rand(.52,.76):depth<.84?rand(.68,.88):rand(.78,.98),
+      rot:rand(0,Math.PI*2),spin:rand(-.45,.45),
+      blur:0
     };
   }
   function resize(){
@@ -2843,24 +2844,22 @@ window.ready = false;
   function drawFlake(f,a){
     ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=a;
     ctx.fillStyle='rgba(247,249,255,1)';
-    if(f.r<1.2){
-      ctx.beginPath();ctx.arc(0,0,f.r,0,Math.PI*2);ctx.fill();
-    }else{
-      ctx.strokeStyle='rgba(247,249,255,1)';ctx.lineWidth=Math.max(.55,f.r*.25);ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(0,0,f.r,0,Math.PI*2);ctx.fill();
+    if(f.r>2.7){
+      ctx.strokeStyle='rgba(247,249,255,.88)';ctx.lineWidth=Math.max(.7,f.r*.19);ctx.lineCap='round';
       for(let k=0;k<3;k++){
         ctx.rotate(Math.PI/3);
-        ctx.beginPath();ctx.moveTo(0,-f.r*1.45);ctx.lineTo(0,f.r*1.45);
-        ctx.moveTo(0,-f.r*.72);ctx.lineTo(-f.r*.42,-f.r*1.05);
-        ctx.moveTo(0,-f.r*.72);ctx.lineTo(f.r*.42,-f.r*1.05);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,-f.r*1.35);ctx.lineTo(0,f.r*1.35);
+        ctx.moveTo(0,-f.r*.68);ctx.lineTo(-f.r*.38,-f.r);ctx.moveTo(0,-f.r*.68);ctx.lineTo(f.r*.38,-f.r);ctx.stroke();
       }
     }
     ctx.restore();
   }
   function frame(ts){
     raf=requestAnimationFrame(frame);
-    if(ts-last<24)return;
+    if(ts-last<20)return;
     const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
-    if(windClock>2.8){windClock=0;windTarget=rand(-15,15)}
+    if(windClock>2.8){windClock=0;windTarget=rand(-22,22)}
     wind+=(windTarget-wind)*Math.min(1,dt*.20);
     ctx.clearRect(0,0,w,h);
     for(const f of flakes){
