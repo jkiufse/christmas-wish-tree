@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v27 | reflection-pass-disabled -->
+  <!-- BUILD: 2026-12-24-v29 | stage-pointer-orbit -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -2473,36 +2473,36 @@ window.ready = false;
 
   if (!CAPTURE && !FROZEN) {
 
-  // 鼠标 / 触屏拖动：水平可连续 360° 环绕，上下调整俯仰；滚轮控制远近。
-  window.__userOrbit = { yaw: 0, pitch: 0, zoom: 1 };
-  const orbitCanvas = document.getElementById('gl');
+  // 视角控制绑定在整个舞台，而非单独 canvas，兼容微信内置浏览器的指针捕获差异。
+  window.__userOrbit = window.__userOrbit || { yaw: 0, pitch: 0, zoom: 1 };
+  const orbitStage = document.getElementById('stage');
   let orbitPointer = null;
   let orbitLastX = 0, orbitLastY = 0;
-  let orbitMoved = false;
-  orbitCanvas.addEventListener('pointerdown', (ev) => {
-    if (ev.button !== undefined && ev.button !== 0) return;
+  orbitStage.style.touchAction = 'none';
+  orbitStage.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('#hint')) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     orbitPointer = ev.pointerId;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
-    orbitMoved = false;
-    try { orbitCanvas.setPointerCapture(ev.pointerId); } catch(e) {}
-  });
-  orbitCanvas.addEventListener('pointermove', (ev) => {
+    try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
+    ev.preventDefault();
+  }, { passive: false });
+  orbitStage.addEventListener('pointermove', (ev) => {
     if (orbitPointer !== ev.pointerId) return;
     const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
-    if (Math.abs(dx) + Math.abs(dy) > 1) orbitMoved = true;
-    // 水平 360° 无限连续旋转；上下拖动控制球面俯仰。
-    window.__userOrbit.yaw -= dx * 0.008;
-    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.008, -1.42, 1.42);
-  });
+    window.__userOrbit.yaw -= dx * 0.012;
+    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.010, -1.48, 1.48);
+    ev.preventDefault();
+  }, { passive: false });
   const endOrbitDrag = (ev) => {
     if (orbitPointer !== ev.pointerId) return;
     orbitPointer = null;
-    try { orbitCanvas.releasePointerCapture(ev.pointerId); } catch(e) {}
+    try { orbitStage.releasePointerCapture(ev.pointerId); } catch(e) {}
   };
-  orbitCanvas.addEventListener('pointerup', endOrbitDrag);
-  orbitCanvas.addEventListener('pointercancel', endOrbitDrag);
-  orbitCanvas.addEventListener('wheel', (ev) => {
+  orbitStage.addEventListener('pointerup', endOrbitDrag);
+  orbitStage.addEventListener('pointercancel', endOrbitDrag);
+  orbitStage.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * Math.exp(ev.deltaY * 0.001), 0.62, 1.8);
   }, { passive: false });
