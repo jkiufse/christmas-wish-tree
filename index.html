@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v43 | organic-swell-phase-disturbance -->
+  <!-- BUILD: 2026-12-24-v44 | eased-subtle-swell-disturbance -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -747,18 +747,19 @@ window.ready = false;
         float swell = sin(rDist * 2.1 - uTime * 2.9) * 0.095 + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1) * 0.042;
         swell *= smoothstep(0.35, 1.8, rDist) * (0.75 + 0.45 * uBeatPulse);
 
-        // A touch bends the existing ocean swells in place; it does not create a separate circular wave.
+        // A touch gently flexes the existing swell field; slow easing avoids a sudden visible pop.
         float touchAge = uTime - uTouchRipple.z;
-        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
+        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 5.2) {
           vec2 touchOffset = pos.xz - uTouchRipple.xy;
           float touchDist = length(touchOffset);
-          // A broad, soft phase disturbance travels through the original swell pattern and fades naturally.
-          float touchInfluence = exp(-touchDist * 0.38) * exp(-touchAge * 0.72)
-                               * smoothstep(0.0, 0.12, touchAge);
-          float phaseBend = sin(touchAge * 2.1 - touchDist * 1.15) * 0.55;
+          float touchIn = smoothstep(0.0, 0.62, touchAge);
+          float touchOut = exp(-touchAge * 0.46);
+          float touchSpace = exp(-touchDist * 0.30);
+          float touchInfluence = touchIn * touchOut * touchSpace;
+          float phaseBend = sin(touchAge * 1.65 - touchDist * 0.82) * 0.28;
           float touchedSwell = sin(rDist * 2.1 - uTime * 2.9 + phaseBend) * 0.095
                              + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1 + phaseBend * 0.7) * 0.042;
-          swell = mix(swell, touchedSwell, clamp(touchInfluence * 1.15, 0.0, 0.78));
+          swell = mix(swell, touchedSwell, clamp(touchInfluence * 0.72, 0.0, 0.48));
         }
 
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
