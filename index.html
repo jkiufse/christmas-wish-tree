@@ -6,9 +6,10 @@
 <div id="message"><div id="to">TO SOMEONE SPECIAL</div><div id="wish">愿你所遇皆温柔，所想皆成真。</div><div id="from">—— 来自一份圣诞祝福</div></div><div class="hint">拖动旋转 · 双指缩放 · 写下专属祝福</div>
 <div class="controls"><button id="scatter">粒子绽放</button><button id="assemble" class="primary">点亮圣诞树</button><button id="edit">写下祝福</button><button id="share">分享这份祝福</button></div>
 <div class="panel" id="panel"><label>送给谁</label><input id="nameInput" maxlength="24" placeholder="例如：给小明"><label>圣诞祝福</label><textarea id="wishInput" maxlength="100" placeholder="愿你所遇皆温柔，所想皆成真。"></textarea><label>署名（选填）</label><input id="fromInput" maxlength="24" placeholder="例如：来自我"><div class="actions"><button id="cancel">取消</button><button class="primary" id="save">点亮专属圣诞树</button></div></div><div id="toast"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 const host=document.querySelector('#scene'),scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x030711,.035);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.2,14);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;host.appendChild(renderer.domElement);
