@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v29 | stage-pointer-orbit -->
+  <!-- BUILD: 2026-12-24-v30 | native-star-sea-water-ripples -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -595,6 +595,10 @@ window.ready = false;
     uniform float uT0;      // 撞击/点火时刻（原版写死 1.0s，片头放慢后由 JS 传入 1.6s）
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
+    uniform float uTapRate;
+    uniform float uTap0X; uniform float uTap0Z; uniform float uTap0Time; uniform float uTap0Active;
+    uniform float uTap1X; uniform float uTap1Z; uniform float uTap1Time; uniform float uTap1Active;
+    uniform float uTap2X; uniform float uTap2Z; uniform float uTap2Time; uniform float uTap2Active;
     out vec3 vCol;
     out float vKind;
     out float vAlpha;
@@ -752,6 +756,62 @@ window.ready = false;
         // Smooth 3D undulating ocean swells synced to the music!
         float swell = sin(rDist * 2.1 - uTime * 2.9) * 0.095 + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1) * 0.042;
         swell *= smoothstep(0.35, 1.8, rDist) * (0.75 + 0.45 * uBeatPulse);
+
+        // Three overlapping, damped circular wave packets. The tap center follows
+        // the same slow star-sea rotation as the particles, so the wave stays attached
+        // to the original surface instead of appearing as a screen-space ring.
+        float tapSwell = 0.0;
+        vec2 tapOffset = vec2(0.0);
+        if (uTap0Active > 0.5) {
+          float age = (uTime - uTap0Time) * uTapRate;
+          if (age >= 0.0 && age < 5.6) {
+            vec2 origin = vec2(uTap0X, uTap0Z);
+            float radius = length(origin);
+            vec2 center = rot2(origin, uTime * (0.08 + 0.45 / (radius + 0.85)) * 0.28);
+            vec2 deltaPos = pos.xz - center;
+            float d = length(deltaPos);
+            float front = 0.18 + age * 1.42;
+            float delta = d - front;
+            float envelope = exp(-pow(delta * 0.92, 2.0)) * exp(-age * 0.48) * smoothstep(0.0, 0.16, age);
+            float wave = sin(delta * 5.2) * envelope;
+            tapSwell += wave * 0.085;
+            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.012);
+          }
+        }
+        if (uTap1Active > 0.5) {
+          float age = (uTime - uTap1Time) * uTapRate;
+          if (age >= 0.0 && age < 5.6) {
+            vec2 origin = vec2(uTap1X, uTap1Z);
+            float radius = length(origin);
+            vec2 center = rot2(origin, uTime * (0.08 + 0.45 / (radius + 0.85)) * 0.28);
+            vec2 deltaPos = pos.xz - center;
+            float d = length(deltaPos);
+            float front = 0.18 + age * 1.42;
+            float delta = d - front;
+            float envelope = exp(-pow(delta * 0.92, 2.0)) * exp(-age * 0.48) * smoothstep(0.0, 0.16, age);
+            float wave = sin(delta * 5.2) * envelope;
+            tapSwell += wave * 0.085;
+            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.012);
+          }
+        }
+        if (uTap2Active > 0.5) {
+          float age = (uTime - uTap2Time) * uTapRate;
+          if (age >= 0.0 && age < 5.6) {
+            vec2 origin = vec2(uTap2X, uTap2Z);
+            float radius = length(origin);
+            vec2 center = rot2(origin, uTime * (0.08 + 0.45 / (radius + 0.85)) * 0.28);
+            vec2 deltaPos = pos.xz - center;
+            float d = length(deltaPos);
+            float front = 0.18 + age * 1.42;
+            float delta = d - front;
+            float envelope = exp(-pow(delta * 0.92, 2.0)) * exp(-age * 0.48) * smoothstep(0.0, 0.16, age);
+            float wave = sin(delta * 5.2) * envelope;
+            tapSwell += wave * 0.085;
+            tapOffset += deltaPos / max(d, 0.001) * (cos(delta * 5.2) * envelope * 0.012);
+          }
+        }
+        pos.xz += tapOffset;
+        swell += tapSwell;
 
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
         float ringPhase = mod(max(0.0, uTime - uT0), 2.048);
@@ -2195,6 +2255,31 @@ window.ready = false;
 
   let lastT = 0;
 
+  // Convert a tap on the visible stage into a point on the 3D star-sea plane.
+  // Camera-ray intersection avoids the old fragile matrix-unprojection path.
+  function screenToStarSea(x, y) {
+    const rect = document.getElementById('stage').getBoundingClientRect();
+    const nx = ((x - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((y - rect.top) / rect.height) * 2;
+    const cam = fitCamera(getCamera(lastT), W / H);
+    const eye = cam.eye, center = cam.center, up = cam.up;
+    const norm = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/n, v[1]/n, v[2]/n]; };
+    const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+    const forward = norm([center[0]-eye[0], center[1]-eye[1], center[2]-eye[2]]);
+    const right = norm(cross(forward, up));
+    const cameraUp = norm(cross(right, forward));
+    const tanHalf = Math.tan(cam.fov * Math.PI / 360);
+    const dir = norm([
+      forward[0] + right[0] * nx * tanHalf * (W/H) + cameraUp[0] * ny * tanHalf,
+      forward[1] + right[1] * nx * tanHalf * (W/H) + cameraUp[1] * ny * tanHalf,
+      forward[2] + right[2] * nx * tanHalf * (W/H) + cameraUp[2] * ny * tanHalf
+    ]);
+    if (dir[1] >= -0.0001) return null;
+    const distance = (floorY - eye[1]) / dir[1];
+    if (distance <= 0) return null;
+    return [eye[0] + dir[0] * distance, eye[2] + dir[2] * distance];
+  }
+
   window.render = function(t) {
     lastT = t;
     const cam = fitCamera(getCamera(t), W / H);
@@ -2267,6 +2352,15 @@ window.ready = false;
       gl.uniform1f(U(partProg, 'uT0'), T0);
       gl.uniform1f(U(partProg, 'uTD'), TD);
       gl.uniform1f(U(partProg, 'uTW'), T_SPIRAL);
+      gl.uniform1f(U(partProg, 'uTapRate'), playing ? 1.0 : 5.5555556);
+      const taps = window.__tapRipples;
+      for (let i = 0; i < 3; i++) {
+        const tap = taps[i];
+        gl.uniform1f(U(partProg, 'uTap' + i + 'X'), tap.x);
+        gl.uniform1f(U(partProg, 'uTap' + i + 'Z'), tap.z);
+        gl.uniform1f(U(partProg, 'uTap' + i + 'Time'), tap.time);
+        gl.uniform1f(U(partProg, 'uTap' + i + 'Active'), tap.active);
+      }
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
       gl.drawArrays(gl.POINTS, 0, count);
     }
@@ -2477,13 +2571,17 @@ window.ready = false;
   window.__userOrbit = window.__userOrbit || { yaw: 0, pitch: 0, zoom: 1 };
   const orbitStage = document.getElementById('stage');
   let orbitPointer = null;
-  let orbitLastX = 0, orbitLastY = 0;
+  let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
+  window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
+  let nextTapSlot = 0;
   orbitStage.style.touchAction = 'none';
   orbitStage.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('#hint')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     orbitPointer = ev.pointerId;
-    orbitLastX = ev.clientX; orbitLastY = ev.clientY;
+    orbitLastX = orbitDownX = ev.clientX;
+    orbitLastY = orbitDownY = ev.clientY;
+    orbitDragged = false;
     try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
     ev.preventDefault();
   }, { passive: false });
@@ -2491,12 +2589,31 @@ window.ready = false;
     if (orbitPointer !== ev.pointerId) return;
     const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
-    window.__userOrbit.yaw -= dx * 0.012;
-    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.010, -1.48, 1.48);
+    if (Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) > 9) orbitDragged = true;
+    if (orbitDragged) {
+      window.__userOrbit.yaw -= dx * 0.012;
+      window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.010, -1.48, 1.48);
+    }
     ev.preventDefault();
   }, { passive: false });
   const endOrbitDrag = (ev) => {
     if (orbitPointer !== ev.pointerId) return;
+    const rect = orbitStage.getBoundingClientRect();
+    const localY = (ev.clientY - rect.top) / rect.height;
+    if (!orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
+      const point = screenToStarSea(ev.clientX, ev.clientY);
+      if (point) {
+        const radius = Math.hypot(point[0], point[1]);
+        const angle = lastT * (0.08 + 0.45 / (radius + 0.85)) * 0.28;
+        const cs = Math.cos(angle), sn = Math.sin(angle);
+        const tap = window.__tapRipples[nextTapSlot];
+        tap.x = cs * point[0] + sn * point[1];
+        tap.z = -sn * point[0] + cs * point[1];
+        tap.time = lastT;
+        tap.active = 1;
+        nextTapSlot = (nextTapSlot + 1) % 3;
+      }
+    }
     orbitPointer = null;
     try { orbitStage.releasePointerCapture(ev.pointerId); } catch(e) {}
   };
