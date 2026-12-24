@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v41 | restore-idle-touch-ripple -->
+  <!-- BUILD: 2026-12-24-v42 | align-ripple-idle-clock -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -2535,8 +2535,9 @@ window.ready = false;
     const rect=orbitStage.getBoundingClientRect(),localY=(ev.clientY-rect.top)/rect.height;
     if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10&&localY>0.48){
       const p=screenToStarSea(ev.clientX,ev.clientY);
-      // idle 待机时间轴较慢，预留少量时间让波浪从触碰瞬间就可见。
-      window.__touchRipple.set([p[0],p[1],lastT - 0.12,1]);
+      // 波纹时间戳必须与 shader 当前 uTime 使用同一时间轴：播放中用 lastT，待机中用慢速 idle 时间。
+      const touchTime = playing ? lastT : LOOP + Math.max(0, (performance.now() - idleStartedAt) / 1000) * 0.18;
+      window.__touchRipple.set([p[0],p[1],touchTime - 0.12,1]);
     }
     orbitPointer=null;
     try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
