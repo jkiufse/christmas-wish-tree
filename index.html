@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v37 | stronger-tree-sway-heavy-particle-snow -->
+  <!-- BUILD: 2026-12-25-v38 | easier-tree-shake-gesture -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -2636,10 +2636,10 @@ window.ready = false;
     const localY = (ev.clientY - rect.top) / rect.height;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
-    // A deliberate, quick swipe shakes the tree; slow drags remain camera controls.
-    if (orbitDragged && swipeDistance > 45 && swipeDuration < 1500) {
+    // A short, gentle swipe is enough to shake the tree; keep ordinary taps unaffected.
+    if (orbitDragged && swipeDistance > 18 && swipeDuration < 2400) {
       treeShakeTime = lastT;
-      treeShakeAmp = clamp(swipeDistance / 155, 0.90, 1.55);
+      treeShakeAmp = clamp(swipeDistance / 105, 1.05, 1.65);
     }
     if (!orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
