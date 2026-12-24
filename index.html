@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v65 | crown-star-spherical-radial-halo -->
+  <!-- BUILD: 2026-12-25-v66 | solid-gold-3d-hexagonal-prism-crown -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -875,7 +875,8 @@ window.ready = false;
       // KIND 5: Radiant 8-Point Diamond-Gold Crown Star + 3 Sleek Gilded Astrolabe Rings
       // -------------------------------------------------------------------
       else if (kind < 5.5) {
-        float isCore = step(0.95, aux);
+        float isCore = step(0.995, aux);
+        float isPrism = step(0.95, aux) * (1.0 - isCore);
         float preGlow = sstep(uTD - 0.75, uTD, uTime) * 0.35;
         float ignite = (uTime >= uTD) ? springVal(uTime - uTD, 15.0, 0.42) : 0.0;
         float burstFlash = (uTime >= uTD) ? exp(-(uTime - uTD) * 3.2) * 2.0 : 0.0;
@@ -885,7 +886,7 @@ window.ready = false;
           vAlpha = 0.0; vCol = vec3(0.0); vKind = 5.0; return;
         }
         vec3 rel = pos - vec3(0.0, topY, 0.0);
-        if (isCore < 0.5) {
+        if (isCore < 0.5 && isPrism < 0.5) {
           float ringIdx = floor(aux * 3.0);
           float spin = uTime * (1.45 + ringIdx * 0.60) * (ringIdx == 1.0 ? -1.0 : 1.0);
           rel.xz = rot2(rel.xz, spin);
@@ -896,7 +897,8 @@ window.ready = false;
         }
         pos = vec3(0.0, topY, 0.0) + rel;
         float pulse = 1.0 + uBeatPulse * 0.35 + burstFlash;
-        col = pow(col, vec3(1.18)) * (isCore > 0.5 ? 2.35 : 1.18) * pulse;
+        float crownBoost = (isCore > 0.5) ? 2.35 : ((isPrism > 0.5) ? 1.62 : 1.18);
+        col = pow(col, vec3(1.18)) * crownBoost * pulse;
         alpha = vis * (0.88 + 0.16 * sin(uTime * 5.5 + phase * 20.0));
         sz *= (0.45 + 0.55 * vis) * (1.0 + burstFlash * 0.50 + uBeatPulse * 0.12);
       }
@@ -1731,44 +1733,48 @@ window.ready = false;
   pushP(0, topY, 0, 1.0, 0.99, 0.96, 1.72, 5.0, 0.99);
   pushP(0, topY, 0, 1.0, 0.82, 0.34, 0.98, 5.0, 0.99);
   pushP(0, topY, 0, 0.56, 0.90, 1.00, 0.58, 5.0, 0.99);
-  // A true spherical pearl halo around the crown star (not a flat disc or cylindrical sleeve).
-  for (let i = 0; i < 640; i++) {
-    const y = 1.0 - 2.0 * (i + 0.5) / 640;
-    const rr = Math.sqrt(Math.max(0.0, 1.0 - y * y));
-    const a = i * 2.39996323;
-    const rad = 0.32 + (rng() - 0.5) * 0.024;
-    const isIce = i % 6 === 0;
-    pushP(Math.cos(a)*rr*rad, topY + y*rad, Math.sin(a)*rr*rad,
-      isIce ? 0.62 : 1.00, isIce ? 0.92 : 0.96, isIce ? 1.00 : 0.90,
-      0.025 + rng()*0.024, 5.0, 0.98);
+  // A true 3D golden hexagonal prism cage around the crown star: top, bottom and six vertical edges.
+  // Every edge is sampled in 3D and stays in its own plane; the camera reveals its depth naturally.
+  const crownHexRadius = 0.76;
+  const crownHexHalfHeight = 0.34;
+  const crownHexVertices = [];
+  for (let k = 0; k < 6; k++) {
+    const angle = (k / 6) * Math.PI * 2 + Math.PI / 6;
+    crownHexVertices.push([Math.cos(angle) * crownHexRadius, Math.sin(angle) * crownHexRadius]);
   }
-  for (let ring = 0; ring < 3; ring++) {
-    const rad = 0.48 + ring * 0.21;
-    const nPts = 720;
-    for (let i = 0; i < nPts; i++) {
-      const a = (i / nPts) * Math.PI * 2;
-      const isJewel = (i % 60 === 0);
-      const cp = rng();
-      let cr, cg, cb;
-      if (ring === 1) {
-        // ONLY the middle ring is vivid Electric Ice-Blue!
-        if (isJewel) { cr = 0.78; cg = 0.97; cb = 1.00; }
-        else if (cp < 0.65) { cr = 0.22; cg = 0.84; cb = 1.00; }
-        else { cr = 0.42; cg = 0.92; cb = 1.00; }
-      } else {
-        // Inner & outer rings remain opulent Molten Champagne-Gold & Diamond White!
-        if (isJewel) { cr = 1.00; cg = 0.98; cb = 0.92; }
-        else if (cp < 0.32) { cr = 1.00; cg = 0.95; cb = 0.86; }
-        else { cr = 1.00; cg = 0.79; cb = 0.26; }
+  const crownGold = [1.00, 0.78, 0.30];
+  const crownGoldLight = [1.00, 0.94, 0.68];
+  // Top and bottom hexagonal rims.
+  for (let level = -1; level <= 1; level += 2) {
+    for (let edge = 0; edge < 6; edge++) {
+      const a = crownHexVertices[edge], b = crownHexVertices[(edge + 1) % 6];
+      for (let j = 0; j < 112; j++) {
+        const t = j / 112;
+        const x = a[0] + (b[0] - a[0]) * t;
+        const z = a[1] + (b[1] - a[1]) * t;
+        const light = (j % 14 === 0);
+        pushP(x, topY + level * crownHexHalfHeight, z,
+          light ? crownGoldLight[0] : crownGold[0],
+          light ? crownGoldLight[1] : crownGold[1],
+          light ? crownGoldLight[2] : crownGold[2],
+          light ? 0.060 + rng() * 0.026 : 0.030 + rng() * 0.018, 5.0, 0.97);
       }
-      // Three intersecting orbital planes create a compact 3D star halo instead of a cylindrical stack.
-      const ca=Math.cos(a)*rad, sa=Math.sin(a)*rad, jitter=(rng()-0.5)*0.026;
-      let hx, hy, hz;
-      if (ring === 0) { hx=ca; hy=jitter; hz=sa; }       // equatorial
-      else if (ring === 1) { hx=ca; hy=sa; hz=jitter; }  // vertical
-      else { hx=jitter; hy=ca; hz=sa; }                  // cross-vertical
-      pushP(hx, topY + hy, hz, cr, cg, cb,
-        isJewel ? (0.046 + rng()*0.026) : (0.025 + rng()*0.025), 5.0, (ring + 0.25) / 3.0);
+    }
+  }
+  // Six upright corner rails make the prism unmistakably three-dimensional.
+  for (let corner = 0; corner < 6; corner++) {
+    const v = crownHexVertices[corner];
+    for (let j = 0; j < 128; j++) {
+      const t = j / 127;
+      const glint = (j % 16 === 0);
+      pushP(v[0], topY - crownHexHalfHeight + 2 * crownHexHalfHeight * t, v[1],
+        1.00, glint ? 0.96 : 0.80, glint ? 0.72 : 0.34,
+        glint ? 0.070 + rng() * 0.030 : 0.034 + rng() * 0.020, 5.0, 0.97);
+    }
+    // Bright faceted gold nodes at all twelve prism corners.
+    for (let level = -1; level <= 1; level += 2) {
+      pushP(v[0], topY + level * crownHexHalfHeight, v[1],
+        1.00, 0.96, 0.72, 0.105, 5.0, 0.97);
     }
   }
 
