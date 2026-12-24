@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v48 | visible-tap-diagnostic -->
+  <!-- BUILD: 2026-12-24-v49 | gpu-uniform-diagnostic -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -781,6 +781,14 @@ window.ready = false;
 
         alpha = vis * (0.78 + 0.22 * sin(uTime * 3.4 + phase * 58.0));
         sz *= (1.14 + innerCarpet * 0.16 + crest * 0.24 + totalRing * 0.58);
+
+        // TEMP GPU diagnostic: after a recognized tap, make the existing sea particles
+        // unmistakably rise and turn rose-gold. This is not the final visual effect.
+        if (uTouchRipple.w > 0.5) {
+          pos.y += 0.42;
+          col = mix(col, vec3(1.0, 0.18, 0.62), 0.88);
+          sz *= 1.65;
+        }
       }
 
       // -------------------------------------------------------------------
