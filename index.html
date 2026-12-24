@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v83 | star-plus-10-bow-outside-canopy -->
+  <!-- BUILD: 2026-12-25-v84 | restore-star-luminance-add-dedicated-gold-halo -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -616,6 +616,7 @@ window.ready = false;
     out vec3 vCol;
     out float vKind;
     out float vAlpha;
+    out float vAux;
 
     float sstep(float e0, float e1, float x){
       float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
@@ -639,6 +640,7 @@ window.ready = false;
       float kind = aMeta.z;
       float aux = aMeta.w;
       float alpha = 1.0;
+      vAux = aux;
 
       if (uCull > 0.5 && ((kind > 7.5 && kind < 8.5 && !(uAwakenAge > 3.25 && uAwakenAge < 5.7)) || (kind > 10.5 && kind < 12.5) || kind > 13.5)) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0;
@@ -1187,9 +1189,15 @@ window.ready = false;
       // KIND 13: PERMANENT SOLID CROWN TOPPER (five-point star + red bow).
       // Dedicated material path: no snowfall, no timed ignition, no convergence culling.
       else if (kind < 13.5) {
-        // Restrained satin/metal finish: no HDR boost or clipped white-hot highlights.
-        col = min(col * 0.88, vec3(0.82));
-        alpha = 0.94;
+        // Keep the star's real metallic facet values; the dedicated glow is a separate particle.
+        bool isHalo = aux > 0.5;
+        if (isHalo) {
+          col = vec3(1.0, 0.68, 0.30);
+          alpha = 0.84;
+        } else {
+          col = min(col * 0.88, vec3(0.82));
+          alpha = 0.94;
+        }
         sz *= 1.0;
       }
 
@@ -1288,17 +1296,19 @@ window.ready = false;
       float crownScale = 1.0;
       // Lower the minimum too: otherwise the clamp cancels much of the size reduction.
       bool isBow = kind > 13.1 && kind < 13.5;
-      float crownMin = (kind > 12.5 && kind < 13.5) ? (isBow ? 2.0 : 1.1) : minPt;
-      float crownMax = (kind > 12.5 && kind < 13.5) ? (isBow ? 8.0 : 3.96) : maxPt;
+      bool isHalo = kind > 12.5 && kind < 13.1 && aux > 0.5;
+      float crownMin = (kind > 12.5 && kind < 13.5) ? (isHalo ? 12.0 : (isBow ? 2.0 : 1.1)) : minPt;
+      float crownMax = (kind > 12.5 && kind < 13.5) ? (isHalo ? 84.0 : (isBow ? 8.0 : 3.96)) : maxPt;
       if (kind > 12.5 && kind < 13.5) {
         if (isBow) {
           // Keep the bow's full ruby color and give each satin particle enough screen area to read as fabric.
           alpha *= 0.96;
           sz *= 1.35;
+        } else if (isHalo) {
+          // Dedicated broad point sprite: large enough for a soft, separate corona around the star.
+          sz *= 1.0;
         } else {
-          // Star geometry and particle footprint both increase by exactly 10%.
-          col *= 0.34;
-          alpha *= 0.58;
+          // Preserve v83's +10% star footprint calibration without crushing its color or opacity.
           sz *= 0.682;
         }
       }
@@ -1309,6 +1319,7 @@ window.ready = false;
     in vec3 vCol;
     in float vKind;
     in float vAlpha;
+    in float vAux;
     out vec4 fragColor;
     void main() {
       if (vAlpha <= 0.002) discard;
@@ -1319,11 +1330,19 @@ window.ready = false;
 
       float shape = 0.0;
       if (vKind > 12.5 && vKind < 13.1) {
-        // Compact polished gold star: directional metal reflection and a small sharp glint.
-        float edge = 1.0 - smoothstep(0.90, 1.0, r);
-        float broadReflection = exp(-((p.x + 0.28) * (p.x + 0.28) * 5.0 + (p.y - 0.34) * (p.y - 0.34) * 8.0));
-        float sharpGlint = exp(-((p.x + 0.34) * (p.x + 0.34) * 58.0 + (p.y - 0.42) * (p.y - 0.42) * 92.0));
-        shape = edge * (0.78 + broadReflection * 0.22 + sharpGlint * 0.62);
+        if (vAux > 0.5) {
+          // Soft, warm gold corona. Smooth radial falloff; no hard circular sticker edge.
+          float haloEdge = 1.0 - smoothstep(0.72, 1.0, r);
+          float innerAura = exp(-r2 * 4.0) * 0.96;
+          float outerAura = exp(-r2 * 1.7) * 0.54;
+          shape = (innerAura + outerAura) * haloEdge;
+        } else {
+          // Polished metallic star: directional reflection and a crisp, controlled glint.
+          float edge = 1.0 - smoothstep(0.90, 1.0, r);
+          float broadReflection = exp(-((p.x + 0.28) * (p.x + 0.28) * 5.0 + (p.y - 0.34) * (p.y - 0.34) * 8.0));
+          float sharpGlint = exp(-((p.x + 0.34) * (p.x + 0.34) * 58.0 + (p.y - 0.42) * (p.y - 0.42) * 92.0));
+          shape = edge * (0.78 + broadReflection * 0.22 + sharpGlint * 0.62);
+        }
       } else if (vKind > 13.1 && vKind < 13.5) {
         // Ruby satin bow: a solid fabric surface with broad sheen, narrow rolled-edge highlights and soft folds.
         float edge = 1.0 - smoothstep(0.91, 1.0, r);
@@ -1391,7 +1410,7 @@ window.ready = false;
         float micro = (exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 5.5) + exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 5.5)) * 0.22;
         shape = core + glow + micro;
       }
-      float crownOutput = (vKind > 12.5 && vKind < 13.5) ? 0.20 : 1.0;
+      float crownOutput = (vKind > 13.1 && vKind < 13.5) ? 0.20 : 1.0;
       fragColor = vec4(vCol * shape * vAlpha * crownOutput, 1.0);
     }
   `);
@@ -1508,14 +1527,15 @@ window.ready = false;
       x *= crownXYScale;
       y = topY + (y - topY) * crownXYScale;
       z *= 0.68;
+      const isHalo = !isBow && aux > 0.5;
       if (isBow) {
         // Move the complete bow to the upper-right OUTSIDE the tree silhouette.
         x += 0.90;
         y += 0.28;
         z += 0.12;
         size *= 1.70;
-      } else {
-        r *= 0.58; g *= 0.58; b *= 0.58;
+      } else if (!isHalo) {
+        // Keep the star's original gold facet colors; only its mesh/particle sizing is scaled.
         size *= 0.462;
       }
     }
@@ -1799,6 +1819,10 @@ window.ready = false;
     const radius = (k % 2 === 0) ? crownStarOuter : crownStarInner;
     crownStarOutline.push([Math.cos(angle) * radius, Math.sin(angle) * radius]);
   }
+
+  // One camera-facing radial light sprite sits behind the solid star mesh.
+  // Its own shader falloff creates the gold halo and feeds the existing HDR bloom threshold.
+  pushP(0, topY, -0.28, 1.0, 0.68, 0.30, 0.78, 13.0, 1.0);
 
   // Front face: ten filled triangular gold facets rise toward a raised central ridge.
   // Dense barycentric sampling closes every triangle into a continuous, solid surface.
