@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v47 | traveling-height-wave-on-star-sea -->
+  <!-- BUILD: 2026-12-24-v48 | visible-tap-diagnostic -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -2537,6 +2537,18 @@ window.ready = false;
       const touchTime = playing ? lastT : LOOP + Math.max(0, (performance.now() - idleStartedAt) / 1000) * 0.18;
       // Start the traveling wave just after its soft fade-in, including in the slow idle timeline.
       window.__touchRipple.set([0,0,touchTime - 0.48,1]);
+      // Temporary visible diagnostic: confirms that a tap reaches the interaction handler.
+      let tapDebug = document.getElementById('tapDebug');
+      if (!tapDebug) {
+        tapDebug = document.createElement('div');
+        tapDebug.id = 'tapDebug';
+        tapDebug.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;padding:8px 14px;border:1px solid rgba(226,190,126,.55);border-radius:20px;background:rgba(8,15,31,.82);color:#f4dfbd;font:12px/1.4 sans-serif;letter-spacing:1px;pointer-events:none;transition:opacity .35s;opacity:0';
+        document.body.appendChild(tapDebug);
+      }
+      tapDebug.textContent = '触摸已识别';
+      tapDebug.style.opacity = '1';
+      clearTimeout(window.__tapDebugTimer);
+      window.__tapDebugTimer = setTimeout(() => { tapDebug.style.opacity = '0'; }, 1800);
     }
     orbitPointer=null;
     try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
