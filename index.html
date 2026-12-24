@@ -1,91 +1,88 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#080b18"><title>星愿圣诞树 · A little wish for you</title>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#050914">
+<title>星愿圣诞树 · Merry Christmas</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Serif+SC:wght@300;400;500&display=swap');
-:root{--gold:#e8d2a0;--ivory:#f5efdf;--muted:#b8b5c2}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b18;color:var(--ivory);font-family:'Noto Serif SC',serif}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(43,48,78,.32),transparent 48%),linear-gradient(180deg,#090d1c 0%,#101326 55%,#080a14 100%)}
+:root{--gold:#e8d5aa;--white:#f5f4ef;--muted:#b9c4cb}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050914;color:var(--white);font-family:'Noto Serif SC',serif}
+body{background:radial-gradient(ellipse at 50% 48%,#172638 0%,#0a1424 42%,#040711 100%)}
 #scene{position:fixed;inset:0}canvas{display:block}
-.grain{position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E")}
-header{position:fixed;top:clamp(24px,5vh,54px);left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 24px #000}
-.kicker{font:10px 'Cormorant Garamond',serif;letter-spacing:.48em;color:var(--gold);text-transform:uppercase}
-h1{font-weight:300;font-size:clamp(25px,4vw,38px);letter-spacing:.28em;margin:13px 0 8px;color:#f7f0e2}
-.subtitle{font:11px 'Cormorant Garamond',serif;letter-spacing:.34em;color:#c7bdab}
-.rule{width:38px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:18px auto}
-#message{position:fixed;left:50%;bottom:clamp(118px,16vh,155px);transform:translateX(-50%);width:min(560px,88vw);text-align:center;opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 2px 20px #03040a}
-#message.show{opacity:1}#to{font:11px 'Cormorant Garamond',serif;letter-spacing:.38em;color:var(--gold);margin-bottom:14px;text-transform:uppercase}
-#wish{font-size:clamp(17px,2.5vw,23px);font-weight:300;line-height:1.9;letter-spacing:.12em;color:#f7f0e5}
-#from{font:12px 'Cormorant Garamond',serif;letter-spacing:.2em;color:#d3c3a4;margin-top:13px}
-.bottom-note{position:fixed;bottom:94px;width:100%;text-align:center;color:#aaa9b5;font:10px 'Cormorant Garamond',serif;letter-spacing:.2em;opacity:.8}
-.controls{position:fixed;bottom:25px;left:0;width:100%;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:0 14px}
-button{font-family:inherit;cursor:pointer;border:1px solid rgba(226,207,164,.45);background:rgba(12,16,31,.52);backdrop-filter:blur(14px);color:#eee4cf;border-radius:30px;padding:11px 19px;font-size:11px;letter-spacing:.12em;transition:.25s}
-button:hover{border-color:#f2dba6;background:rgba(88,75,56,.32);transform:translateY(-2px)}
-button.primary{background:linear-gradient(135deg,#ead9b2,#b69a67);border:1px solid #ead9b2;color:#191725;box-shadow:0 4px 24px #d0b57b30}
-.panel{display:none;position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,90vw);padding:26px 24px 22px;border:1px solid rgba(225,204,159,.42);background:rgba(10,14,29,.94);backdrop-filter:blur(22px);box-shadow:0 18px 80px #0009}
-.panel.open{display:block}.panel h2{text-align:center;font-weight:300;letter-spacing:.2em;font-size:20px;margin:0 0 20px}.panel label{display:block;color:#d4c29d;font-size:11px;letter-spacing:.12em;margin:13px 0 7px}
-.panel input,.panel textarea{width:100%;padding:11px 12px;border:1px solid #55566a;background:#171b2b;color:#f7f0e5;font:13px inherit;outline:none;border-radius:2px}.panel textarea{height:82px;resize:vertical}.panel input:focus,.panel textarea:focus{border-color:#c9ad78}
-.actions{display:flex;gap:10px;margin-top:20px}.actions button{flex:1}
-#toast{position:fixed;z-index:8;top:80px;left:50%;transform:translateX(-50%);padding:11px 18px;border:1px solid #a58c5e;background:#171a29;color:#f4e6c8;font-size:12px;opacity:0;transition:.3s;pointer-events:none}#toast.show{opacity:1}
-#shade{display:none;position:fixed;z-index:4;inset:0;background:#02040a99}#shade.show{display:block}
-@media(max-width:600px){header{top:25px}.kicker{font-size:9px}h1{font-size:26px}.subtitle{font-size:9px}.controls{bottom:17px;gap:7px}button{padding:10px 13px;font-size:10px}.bottom-note{bottom:75px}#message{bottom:118px}}
-</style>
-</head>
-<body><div id="scene"></div><div class="grain"></div>
-<header><div class="kicker">A LITTLE MAGIC FOR YOU</div><h1>星愿圣诞树</h1><div class="subtitle">MAY YOUR WISHES COME TRUE</div><div class="rule"></div></header>
-<div id="message"><div id="to">TO SOMEONE SPECIAL</div><div id="wish">愿这个冬天，有人惦念，有灯可归，有温柔相伴。</div><div id="from">—— 来自一份圣诞祝福</div></div>
-<div class="bottom-note">DRAG TO EXPLORE &nbsp;·&nbsp; MAKE A WISH</div>
-<div class="controls"><button id="scatter">星光散开</button><button class="primary" id="assemble">点亮圣诞树</button><button id="edit">定制祝福</button><button id="share">分享这份浪漫</button></div>
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 25%,#03061166 78%,#02040bd9 130%);z-index:1}
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E")}
+header{position:fixed;z-index:3;top:34px;left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 25px #000}
+.kicker{font:10px 'Cormorant Garamond',serif;letter-spacing:.55em;color:#d9c79e}h1{font-weight:300;font-size:clamp(23px,3.4vw,34px);letter-spacing:.32em;margin:10px 0 6px}.sub{font:11px 'Cormorant Garamond',serif;letter-spacing:.42em;color:#c1cbd0}
+#message{position:fixed;z-index:3;right:7vw;top:48%;transform:translateY(-30%);width:min(330px,30vw);text-align:center;opacity:0;transition:opacity 1.4s;pointer-events:none;text-shadow:0 3px 22px #02040a}
+#message.show{opacity:1}#to{font:11px 'Cormorant Garamond',serif;letter-spacing:.42em;color:#d9c79e;margin-bottom:18px;text-transform:uppercase}
+#wish{font-size:clamp(16px,1.65vw,21px);font-weight:300;line-height:2.1;letter-spacing:.13em;color:#f5f1e8}
+#from{font:13px 'Cormorant Garamond',serif;letter-spacing:.22em;color:#d7c69f;margin-top:18px}
+.signature{font:italic 42px 'Cormorant Garamond',serif;color:#f2e6cc;letter-spacing:.03em;margin-top:24px;opacity:.92}
+.hint{position:fixed;z-index:3;bottom:91px;left:0;width:100%;text-align:center;color:#bdc6ca;font:10px 'Cormorant Garamond',serif;letter-spacing:.24em;opacity:.78}
+.controls{position:fixed;z-index:4;bottom:25px;left:0;width:100%;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 12px}
+button{cursor:pointer;border:1px solid #bca77a88;background:#09132299;backdrop-filter:blur(14px);color:#eee6d5;border-radius:30px;padding:11px 19px;font:11px 'Noto Serif SC',serif;letter-spacing:.12em;transition:.25s}
+button:hover{border-color:#f2dfb4;background:#273447aa;transform:translateY(-2px)}
+button.primary{background:linear-gradient(130deg,#f0dfb9,#b99c69);border-color:#ead5a8;color:#18202a;box-shadow:0 4px 26px #d7bb7a35}
+#shade{display:none;position:fixed;z-index:5;inset:0;background:#02040a99}#shade.show{display:block}
+.panel{display:none;position:fixed;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,90vw);padding:26px 24px 22px;border:1px solid #bca77a88;background:#091322ed;backdrop-filter:blur(24px);box-shadow:0 18px 80px #000b}
+.panel.open{display:block}.panel h2{text-align:center;font-weight:300;letter-spacing:.22em;font-size:20px;margin:0 0 20px}.panel label{display:block;color:#d8c69e;font-size:11px;letter-spacing:.12em;margin:13px 0 7px}
+.panel input,.panel textarea{width:100%;padding:11px 12px;border:1px solid #536174;background:#111d2b;color:#f7f0e5;font:13px 'Noto Serif SC',serif;outline:none;border-radius:2px}.panel textarea{height:82px;resize:vertical}.panel input:focus,.panel textarea:focus{border-color:#d8bd88}.actions{display:flex;gap:10px;margin-top:20px}.actions button{flex:1}
+#toast{position:fixed;z-index:8;top:86px;left:50%;transform:translateX(-50%);padding:11px 18px;border:1px solid #bca77a;background:#111d2b;color:#f4e6c8;font-size:12px;opacity:0;transition:.3s;pointer-events:none}#toast.show{opacity:1}
+@media(max-width:700px){header{top:24px}.kicker{font-size:9px}h1{font-size:25px}.sub{font-size:9px}#message{right:5%;top:auto;bottom:115px;transform:none;width:90%;}.signature{font-size:31px;margin-top:12px}.hint{bottom:82px}.controls{bottom:15px;gap:7px}button{padding:10px 12px;font-size:10px}}
+</style></head><body>
+<div id="scene"></div><div class="vignette"></div><div class="grain"></div>
+<header><div class="kicker">A LITTLE MAGIC FOR YOU</div><h1>星愿圣诞树</h1><div class="sub">MAY YOUR WISHES COME TRUE</div></header>
+<div id="message"><div id="to">TO SOMEONE SPECIAL</div><div id="wish">愿这个冬天，有人惦念，有灯可归，有温柔相伴。</div><div id="from">—— 来自一份圣诞祝福</div><div class="signature">Merry Christmas</div></div>
+<div class="hint">DRAG TO EXPLORE &nbsp; · &nbsp; TOUCH THE STARS</div>
+<div class="controls"><button id="scatter">星尘绽放</button><button id="assemble" class="primary">让星光归来</button><button id="edit">写一封冬日来信</button><button id="share">分享这份心意</button></div>
 <div id="shade"></div><div class="panel" id="panel"><h2>写一封冬日来信</h2><label>送给谁</label><input id="nameInput" maxlength="24" placeholder="写下那个特别的名字"><label>想说的话</label><textarea id="wishInput" maxlength="120" placeholder="愿这个冬天，有人惦念，有灯可归，有温柔相伴。"></textarea><label>落款</label><input id="fromInput" maxlength="24" placeholder="写下你的名字"><div class="actions"><button id="cancel">暂不修改</button><button class="primary" id="save">保存这份心意</button></div></div><div id="toast"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-const host=document.querySelector("#scene"),scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x090d1b,.022);
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(0,2.1,18);
+const host=document.querySelector("#scene"),scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x07111f,.018);
+const camera=new THREE.PerspectiveCamera(39,innerWidth/innerHeight,.1,120);camera.position.set(-1.2,4.2,19);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
-const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.enablePan=false;orbit.minDistance=11;orbit.maxDistance=25;orbit.minPolarAngle=.55;orbit.maxPolarAngle=2.15;orbit.target.set(0,3.1,0);
-scene.add(new THREE.AmbientLight(0x9ca9d0,.72));
-const warm=new THREE.PointLight(0xffd99b,95,24);warm.position.set(3,7,5);scene.add(warm);
-const cool=new THREE.PointLight(0x789bdf,70,22);cool.position.set(-5,3,-3);scene.add(cool);
-const treeGroup=new THREE.Group();scene.add(treeGroup);
-const COUNT=18500,tree=new Float32Array(COUNT*3),scatter=new Float32Array(COUNT*3),positions=new Float32Array(COUNT*3),colors=new Float32Array(COUNT*3),sizes=new Float32Array(COUNT);
-const palette=[0xf8e7bd,0xd8e4ff,0xc5d5f4,0xe7c98b,0xffffff,0xb8c7e8];
-for(let i=0;i<COUNT;i++){const t=Math.pow(Math.random(),.83),y=.22+t*8.15,r=(1-t)*2.8+.035,a=Math.random()*Math.PI*2,rr=r*Math.sqrt(Math.random());tree.set([Math.cos(a)*rr,y,Math.sin(a)*rr],i*3);const u=Math.random()*2-1,p=Math.random()*Math.PI*2,d=5+Math.random()*7;scatter.set([Math.sqrt(1-u*u)*Math.cos(p)*d,4+Math.sqrt(1-u*u)*Math.sin(p)*d,u*d],i*3);positions.set(tree.slice(i*3,i*3+3),i*3);const c=new THREE.Color(palette[Math.floor(Math.random()*palette.length)]);colors.set([c.r,c.g,c.b],i*3);sizes[i]=Math.random();}
-const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(positions,3));pg.setAttribute("color",new THREE.BufferAttribute(colors,3));pg.setAttribute("aSize",new THREE.BufferAttribute(sizes,1));
-const pm=new THREE.PointsMaterial({size:.052,vertexColors:true,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});const particles=new THREE.Points(pg,pm);treeGroup.add(particles);
-// fine golden spiral ribbon
-const spiral=[];for(let i=0;i<=1500;i++){const t=i/1500,y=.35+t*7.8,r=(1-t)*2.83+.06,a=t*Math.PI*2*10.5;spiral.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r));}
-const ribbon=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral),1500,.012,6,false),new THREE.MeshStandardMaterial({color:0xd6b574,metalness:.8,roughness:.28,emissive:0x4b3211,emissiveIntensity:.65}));treeGroup.add(ribbon);
-// warm light beads along the spiral
-const beadGeo=new THREE.SphereGeometry(.045,10,10);const beadMat=new THREE.MeshBasicMaterial({color:0xffd995});const glowMat=new THREE.MeshBasicMaterial({color:0xffe8ba});
-for(let i=0;i<115;i++){const t=i/115,y=.4+t*7.65,r=(1-t)*2.82+.07,a=t*Math.PI*2*10.5;const bead=new THREE.Mesh(beadGeo,i%5===0?glowMat:beadMat);bead.position.set(Math.cos(a)*r,y,Math.sin(a)*r);treeGroup.add(bead);}
-// hanging ornaments, deliberately restrained
-const ornaments=new THREE.Group();treeGroup.add(ornaments);const ornamentColors=[0xb98b58,0xd8d5cc,0x7e91b8,0xe8d6b0];
-for(let i=0;i<38;i++){const t=.12+Math.random()*.78,a=Math.random()*Math.PI*2,r=(1-t)*2.72+.1,y=.3+t*7.9;const s=.075+Math.random()*.065;const ball=new THREE.Mesh(new THREE.SphereGeometry(s,18,18),new THREE.MeshStandardMaterial({color:ornamentColors[i%4],metalness:.75,roughness:.22,emissive:ornamentColors[i%4],emissiveIntensity:.12}));ball.position.set(Math.cos(a)*r,y,Math.sin(a)*r);ornaments.add(ball);}
-// luminous star topper
-const starShape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rad=i%2===0?.48:.21,x=Math.cos(a)*rad,y=Math.sin(a)*rad;i===0?starShape.moveTo(x,y):starShape.lineTo(x,y);}starShape.closePath();
-const star=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.09,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.035,bevelThickness:.035}),new THREE.MeshStandardMaterial({color:0xf5dfaa,metalness:.55,roughness:.2,emissive:0xd5a94e,emissiveIntensity:1.5}));star.position.set(0,8.62,0);treeGroup.add(star);
-const starHalo=new THREE.PointLight(0xffd88c,42,8);starHalo.position.set(0,8.7,0);treeGroup.add(starHalo);
-// soft circular pedestal
-const base=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.3,.12,80),new THREE.MeshStandardMaterial({color:0x33364a,metalness:.72,roughness:.3}));base.position.y=.05;treeGroup.add(base);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(1.22,.018,8,100),new THREE.MeshBasicMaterial({color:0xd9bd82}));ring.rotation.x=Math.PI/2;ring.position.y=.13;treeGroup.add(ring);
-// distant stars and falling snow
-const skyN=1400,skyPos=new Float32Array(skyN*3),skyCol=new Float32Array(skyN*3);for(let i=0;i<skyN;i++){skyPos.set([(Math.random()-.5)*38,Math.random()*20-1,(Math.random()-.5)*25-5],i*3);const c=new THREE.Color(i%8===0?0xe8d4a5:0x9caed7);skyCol.set([c.r,c.g,c.b],i*3);}
-const skyGeo=new THREE.BufferGeometry();skyGeo.setAttribute("position",new THREE.BufferAttribute(skyPos,3));skyGeo.setAttribute("color",new THREE.BufferAttribute(skyCol,3));scene.add(new THREE.Points(skyGeo,new THREE.PointsMaterial({size:.025,vertexColors:true,transparent:true,opacity:.72,depthWrite:false})));
-const SNOW=700,snowPos=new Float32Array(SNOW*3);for(let i=0;i<SNOW;i++)snowPos.set([(Math.random()-.5)*22,Math.random()*15,(Math.random()-.5)*15],i*3);const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute("position",new THREE.BufferAttribute(snowPos,3));scene.add(new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xf0e9db,size:.035,transparent:true,opacity:.65,depthWrite:false})));
-let mode=0,clock=new THREE.Clock();function setMode(m){mode=m;if(m===0)document.querySelector("#message").classList.add("show");else document.querySelector("#message").classList.remove("show");}
-document.querySelector("#scatter").onclick=()=>setMode(1);document.querySelector("#assemble").onclick=()=>setMode(0);
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime(),p=pg.attributes.position.array,target=mode?scatter:tree;for(let i=0;i<COUNT*3;i++)p[i]+=(target[i]-p[i])*.035;pg.attributes.position.needsUpdate=true;treeGroup.rotation.y=Math.sin(t*.12)*.08+(mode?Math.sin(t*.18)*.12:0);star.rotation.y=Math.sin(t*.7)*.22;star.rotation.z=Math.sin(t*.5)*.06;starHalo.intensity=36+Math.sin(t*2)*8;const s=snowGeo.attributes.position.array;for(let i=0;i<SNOW;i++){s[i*3+1]-=.012+(i%4)*.001;s[i*3]+=.002*Math.sin(t+i);if(s[i*3+1]<-1){s[i*3+1]=14;s[i*3]=(Math.random()-.5)*22;}}snowGeo.attributes.position.needsUpdate=true;orbit.update();renderer.render(scene,camera);}animate();
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.045;orbit.enablePan=false;orbit.minDistance=11;orbit.maxDistance=27;orbit.minPolarAngle=.55;orbit.maxPolarAngle=2.15;orbit.target.set(-1.2,4,0);
+scene.add(new THREE.AmbientLight(0x9bb9cf,.6));const warm=new THREE.PointLight(0xffd9a0,115,28);warm.position.set(-2,8,5);scene.add(warm);const blue=new THREE.PointLight(0x76b9bd,90,26);blue.position.set(5,5,-5);scene.add(blue);
+// Aurora veil: layered, animated translucent light curtains
+const auroraMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`varying vec2 vUv;uniform float uTime;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}void main(){vec2 uv=vUv;float n=noise(vec2(uv.x*4.0+uTime*.045,uv.y*2.5-uTime*.025));float wave=sin(uv.x*12.0+uTime*.18+n*3.0)*.11+sin(uv.x*5.0-uTime*.11)*.12;float band=1.0-smoothstep(.02,.24,abs(uv.y-(.62+wave)));float wisps=pow(max(0.0,noise(vec2(uv.x*8.0+uTime*.08,uv.y*5.0))-0.28),1.5);float alpha=(band*.25+wisps*.18)*smoothstep(0.0,.18,uv.y)*(1.0-smoothstep(.72,1.0,uv.y));vec3 c=mix(vec3(.10,.42,.42),vec3(.35,.62,.53),noise(vec2(uv.x*3.0+uTime*.04,uv.y*3.0)));c=mix(c,vec3(.22,.34,.58),smoothstep(.3,.9,uv.x)*.45);gl_FragColor=vec4(c,alpha);}`});
+const aurora=new THREE.Mesh(new THREE.PlaneGeometry(38,13,1,1),auroraMat);aurora.position.set(0,8,-10);scene.add(aurora);
+const aurora2=aurora.clone();aurora2.material=auroraMat.clone();aurora2.material.uniforms.uTime=auroraMat.uniforms.uTime;aurora2.scale.set(1,.7,1);aurora2.position.set(0,6.7,-9.5);scene.add(aurora2);
+// distant mountain silhouettes
+function mountain(points,color,z){const s=new THREE.Shape();s.moveTo(points[0][0],-1);for(const p of points)s.lineTo(p[0],p[1]);s.lineTo(points[points.length-1][0],-1);s.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.82,side:THREE.DoubleSide}));m.position.z=z;scene.add(m);}
+mountain([[-20,-1],[-17,1],[-14,.2],[-10,2.1],[-7,.6],[-3,1.5],[0,.2],[4,1.7],[8,.4],[12,2.3],[16,.2],[20,1.1]],0x101d2a,-7);
+mountain([[-20,-1],[-16,.2],[-12,-.3],[-8,1.0],[-4,-.2],[0,.7],[5,-.1],[9,1.1],[13,-.2],[17,.8],[20,-.2]],0x091521,-5.8);
+// background stars
+const starCount=1900,starPos=new Float32Array(starCount*3),starCol=new Float32Array(starCount*3);for(let i=0;i<starCount;i++){starPos.set([(Math.random()-.5)*42,Math.random()*21-1,(Math.random()-.5)*18-9],i*3);const c=new THREE.Color(i%11===0?0xffe2ac:0xb8d1e3);starCol.set([c.r,c.g,c.b],i*3);}const starGeo=new THREE.BufferGeometry();starGeo.setAttribute("position",new THREE.BufferAttribute(starPos,3));starGeo.setAttribute("color",new THREE.BufferAttribute(starCol,3));const starField=new THREE.Points(starGeo,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:.85,depthWrite:false}));scene.add(starField);
+// tree particles: dense, layered spiral boughs, not a plain cone
+const treeGroup=new THREE.Group();treeGroup.position.x=-1.25;scene.add(treeGroup);
+const COUNT=26000,home=new Float32Array(COUNT*3),burst=new Float32Array(COUNT*3),pNow=new Float32Array(COUNT*3),rgb=new Float32Array(COUNT*3),seed=new Float32Array(COUNT);
+const colors=[0xe8f4f1,0xc5e4e4,0xf8e8ca,0x9fc6c8,0xffffff,0xd6dff0];
+for(let i=0;i<COUNT;i++){const t=Math.pow(Math.random(),.78),y=.22+t*8.3;const silhouette=(1-t)*2.75+.04;const branch=Math.floor(Math.random()*34),phase=branch/34*Math.PI*2;const branchY=.25+(branch%9)*.88;const local=(y-branchY)/1.65;const envelope=Math.max(0,1-Math.abs(local));const branchRadius=Math.max(.03,(1-(branchY/8.7))*2.8)*envelope;const a=phase+local*.85+(Math.random()-.5)*.7;let radius=Math.min(silhouette,branchRadius)*(0.35+Math.random()*.75);if(Math.random()<.48)radius=silhouette*Math.sqrt(Math.random());const twist=t*20*Math.PI+(Math.random()-.5)*1.4;const x=Math.cos(a+twist*.16)*radius,z=Math.sin(a+twist*.16)*radius;home.set([x,y,z],i*3);const u=Math.random()*2-1,v=Math.random()*Math.PI*2,d=4+Math.random()*8;burst.set([Math.sqrt(1-u*u)*Math.cos(v)*d,4+Math.sqrt(1-u*u)*Math.sin(v)*d,u*d],i*3);pNow.set([x,y,z],i*3);const c=new THREE.Color(colors[Math.floor(Math.random()*colors.length)]);rgb.set([c.r,c.g,c.b],i*3);seed[i]=Math.random();}
+const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pNow,3));pg.setAttribute("color",new THREE.BufferAttribute(rgb,3));const particleMat=new THREE.PointsMaterial({size:.045,vertexColors:true,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});const treeParticles=new THREE.Points(pg,particleMat);treeGroup.add(treeParticles);
+// branching fiber-optic boughs: hundreds of delicate curved luminous filaments
+const branchGroup=new THREE.Group();treeGroup.add(branchGroup);
+const lineMats=[new THREE.LineBasicMaterial({color:0xc5e4e2,transparent:true,opacity:.32}),new THREE.LineBasicMaterial({color:0xf0dfbd,transparent:true,opacity:.22}),new THREE.LineBasicMaterial({color:0x8ebec3,transparent:true,opacity:.24})];
+for(let b=0;b<38;b++){const y0=.38+(b%10)*.78,t=y0/8.8,baseR=(1-t)*2.7;const a=b*2.399;for(let k=0;k<7;k++){const side=(k-3)/3,pts=[];for(let j=0;j<=24;j++){const q=j/24,spread=baseR*(.12+.88*q),x=Math.cos(a+side*.28)*spread+Math.sin(q*5+b)*.045,z=Math.sin(a+side*.28)*spread+Math.cos(q*4+b)*.045,y=y0+q*(.65+baseR*.23)-q*q*(.18+Math.abs(side)*.15);pts.push(new THREE.Vector3(x,y,z));}const curve=new THREE.CatmullRomCurve3(pts);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(36)),lineMats[(b+k)%3]);branchGroup.add(line);}}
+}
+// fine spiral light trail weaving through the boughs
+const spiralPts=[];for(let i=0;i<=1800;i++){const t=i/1800,y=.32+t*8.1,r=(1-t)*2.78+.045,a=t*Math.PI*2*13;spiralPts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r));}
+const spiral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts),1800,.009,5,false),new THREE.MeshBasicMaterial({color:0xd8c69b,transparent:true,opacity:.68}));treeGroup.add(spiral);
+// glints on the garland
+const glintGroup=new THREE.Group();treeGroup.add(glintGroup);const glintGeo=new THREE.SphereGeometry(.035,10,10);for(let i=0;i<145;i++){const t=i/145,y=.36+t*8,r=(1-t)*2.77+.06,a=t*Math.PI*26;const bead=new THREE.Mesh(glintGeo,new THREE.MeshBasicMaterial({color:i%4===0?0xffe7b4:0xc6e8e6}));bead.position.set(Math.cos(a)*r,y,Math.sin(a)*r);glintGroup.add(bead);}
+// understated glass ornaments
+const ornamentGroup=new THREE.Group();treeGroup.add(ornamentGroup);const ornamentColors=[0x9b313c,0xb88d59,0x9caeb8,0xe3d4b4];for(let i=0;i<27;i++){const t=.13+Math.random()*.72,a=Math.random()*Math.PI*2,r=(1-t)*2.62+.08,s=.07+Math.random()*.055;const mat=new THREE.MeshStandardMaterial({color:ornamentColors[i%4],metalness:.68,roughness:.2,emissive:ornamentColors[i%4],emissiveIntensity:.08});const ball=new THREE.Mesh(new THREE.SphereGeometry(s,18,18),mat);ball.position.set(Math.cos(a)*r,.35+t*8.0,Math.sin(a)*r);ornamentGroup.add(ball);}
+// star topper with halo
+const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.43:.19,x=Math.cos(a)*r,y=Math.sin(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y);}shape.closePath();const topper=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.08,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025}),new THREE.MeshStandardMaterial({color:0xffe9b8,metalness:.45,roughness:.18,emissive:0xffc968,emissiveIntensity:1.5}));topper.position.set(0,8.75,0);treeGroup.add(topper);const halo=new THREE.PointLight(0xffd98c,55,9);halo.position.set(0,8.8,0);treeGroup.add(halo);
+// falling snow foreground
+const SN=850,snow=new Float32Array(SN*3);for(let i=0;i<SN;i++)snow.set([(Math.random()-.5)*23,Math.random()*16,(Math.random()-.5)*14],i*3);const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute("position",new THREE.BufferAttribute(snow,3));scene.add(new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xe4f1ef,size:.032,transparent:true,opacity:.62,depthWrite:false})));
+let mode=0,clock=new THREE.Clock(),lastAuto=0;function setMode(m){mode=m;document.querySelector("#message").classList.toggle("show",m===0);}document.querySelector("#scatter").onclick=()=>setMode(1);document.querySelector("#assemble").onclick=()=>setMode(0);
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();auroraMat.uniforms.uTime.value=t;const arr=pg.attributes.position.array,target=mode?burst:home;for(let i=0;i<COUNT;i++){const i3=i*3,wiggle=mode?0:Math.sin(t*1.3+seed[i]*18)*.012;for(let k=0;k<3;k++)arr[i3+k]+=(target[i3+k]-arr[i3+k])*(mode?.026:.045);arr[i3+1]+=wiggle;}pg.attributes.position.needsUpdate=true;treeGroup.rotation.y=Math.sin(t*.11)*.07;branchGroup.rotation.y=Math.sin(t*.13)*.035;glintGroup.rotation.y=-t*.025;topper.rotation.y=Math.sin(t*.8)*.22;halo.intensity=47+Math.sin(t*2.2)*9;const s=snowGeo.attributes.position.array;for(let i=0;i<SN;i++){s[i*3+1]-=.012+(i%5)*.001;s[i*3]+=.002*Math.sin(t+i*.3);if(s[i*3+1]<-1){s[i*3+1]=15;s[i*3]=(Math.random()-.5)*23;}}snowGeo.attributes.position.needsUpdate=true;starField.rotation.y=t*.003;orbit.update();renderer.render(scene,camera);}animate();
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-const params=new URLSearchParams(location.search);
-function apply(){const n=params.get("to")||"",w=params.get("wish")||"愿这个冬天，有人惦念，有灯可归，有温柔相伴。",f=params.get("from")||"来自一份圣诞祝福";document.querySelector("#to").textContent=n?"TO "+n:"TO SOMEONE SPECIAL";document.querySelector("#wish").textContent=w;document.querySelector("#from").textContent="—— "+f;document.querySelector("#nameInput").value=n;document.querySelector("#wishInput").value=w;document.querySelector("#fromInput").value=f==="来自一份圣诞祝福"?"":f;document.querySelector("#message").classList.add("show");}apply();
-const panel=document.querySelector("#panel"),shade=document.querySelector("#shade"),toast=document.querySelector("#toast");
-function closePanel(){panel.classList.remove("open");shade.classList.remove("show");}
-document.querySelector("#edit").onclick=()=>{panel.classList.add("open");shade.classList.add("show");};document.querySelector("#cancel").onclick=closePanel;shade.onclick=closePanel;
-document.querySelector("#save").onclick=()=>{const n=document.querySelector("#nameInput").value.trim(),w=document.querySelector("#wishInput").value.trim()||"愿这个冬天，有人惦念，有灯可归，有温柔相伴。",f=document.querySelector("#fromInput").value.trim()||"来自一份圣诞祝福";document.querySelector("#to").textContent=n?"TO "+n:"TO SOMEONE SPECIAL";document.querySelector("#wish").textContent=w;document.querySelector("#from").textContent="—— "+f;document.querySelector("#message").classList.add("show");closePanel();};
+const params=new URLSearchParams(location.search),$=s=>document.querySelector(s);function apply(){const n=params.get("to")||"",w=params.get("wish")||"愿这个冬天，有人惦念，有灯可归，有温柔相伴。",f=params.get("from")||"来自一份圣诞祝福";$("#to").textContent=n?"TO "+n:"TO SOMEONE SPECIAL";$("#wish").textContent=w;$("#from").textContent="—— "+f;$("#nameInput").value=n;$("#wishInput").value=w;$("#fromInput").value=f==="来自一份圣诞祝福"?"":f;$("#message").classList.add("show");}apply();
+const panel=$("#panel"),shade=$("#shade"),toast=$("#toast");function closePanel(){panel.classList.remove("open");shade.classList.remove("show");}
+$("#edit").onclick=()=>{panel.classList.add("open");shade.classList.add("show");};$("#cancel").onclick=closePanel;shade.onclick=closePanel;
+$("#save").onclick=()=>{const n=$("#nameInput").value.trim(),w=$("#wishInput").value.trim()||"愿这个冬天，有人惦念，有灯可归，有温柔相伴。",f=$("#fromInput").value.trim()||"来自一份圣诞祝福";$("#to").textContent=n?"TO "+n:"TO SOMEONE SPECIAL";$("#wish").textContent=w;$("#from").textContent="—— "+f;$("#message").classList.add("show");closePanel();};
 function notify(s){toast.textContent=s;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2300);}
-document.querySelector("#share").onclick=async()=>{const n=document.querySelector("#nameInput").value.trim(),w=document.querySelector("#wishInput").value.trim()||document.querySelector("#wish").textContent,f=document.querySelector("#fromInput").value.trim()||"来自一份圣诞祝福",u=new URL(location.href);u.search="";u.searchParams.set("to",n);u.searchParams.set("wish",w);u.searchParams.set("from",f);try{await navigator.clipboard.writeText(u.href);notify("专属祝福链接已复制，发给想念的人吧");}catch(e){prompt("复制专属祝福链接：",u.href);}};
+$("#share").onclick=async()=>{const n=$("#nameInput").value.trim(),w=$("#wishInput").value.trim()||$("#wish").textContent,f=$("#fromInput").value.trim()||"来自一份圣诞祝福",u=new URL(location.href);u.search="";u.searchParams.set("to",n);u.searchParams.set("wish",w);u.searchParams.set("from",f);try{await navigator.clipboard.writeText(u.href);notify("专属祝福链接已复制，发给想念的人吧");}catch(e){prompt("复制专属祝福链接：",u.href);}};
 </script></body></html>
