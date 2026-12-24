@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v72 | crown-static-particles-use-nonanimated-material-kind -->
+  <!-- BUILD: 2026-12-25-v73 | dedicated-kind13-permanent-crown-topper -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -640,7 +640,7 @@ window.ready = false;
       float aux = aMeta.w;
       float alpha = 1.0;
 
-      if (uCull > 0.5 && ((kind > 7.5 && kind < 8.5 && !(uAwakenAge > 3.25 && uAwakenAge < 5.7)) || kind > 10.5)) {
+      if (uCull > 0.5 && ((kind > 7.5 && kind < 8.5 && !(uAwakenAge > 3.25 && uAwakenAge < 5.7)) || (kind > 10.5 && kind < 12.5) || kind > 13.5)) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0;
         vAlpha = 0.0; vCol = vec3(0.0); vKind = kind; return;
       }
@@ -1162,7 +1162,7 @@ window.ready = false;
       // KIND 12: PLAN B — 24,000 BREATHING HEART-CORE CELESTIAL ENERGY HELIX!
       // Braided molten-gold & electric ice-blue stardust core rising from trunk swirl to crown star!
       // -------------------------------------------------------------------
-      else {
+      else if (kind < 12.5) {
         float u = aux;
         float tBirth = uTW - 0.05 + (1.0 - pow(max(0.0, 1.0 - u), 1.0 / 1.85)) * 5.45;
         float age = uTime - tBirth;
@@ -1182,6 +1182,14 @@ window.ready = false;
         col = pow(col, vec3(1.16)) * (0.14 + riseWave * 0.24 + birthFlash * 0.45 + uBeatPulse * 0.14 + waveGlow * 0.28) * apexTame;
         alpha = settle * tw;
         sz *= (0.92 + riseWave * 0.36 + birthFlash * 0.35);
+      }
+
+      // KIND 13: PERMANENT SOLID CROWN TOPPER (five-point star + red bow).
+      // Dedicated material path: no snowfall, no timed ignition, no convergence culling.
+      else if (kind < 13.5) {
+        col = min(col * 1.22 + vec3(0.025, 0.012, 0.002), vec3(1.0));
+        alpha = 1.0;
+        sz *= 1.0;
       }
 
       // Live Mirror Reflection Pass across y = floorY (-2.65) with radial star-sea wave shimmer!
@@ -1224,7 +1232,7 @@ window.ready = false;
       // together around the trunk base. No tree particles detach or fade away.
       float shakeAge = (uTime - uShakeTime) * uTapRate;
       if (uShakeAmp > 0.001 && shakeAge >= 0.0 && shakeAge < 3.6
-          && (kind < 2.5 || (kind > 4.5 && kind < 7.5) || (kind > 8.5 && kind < 12.5))) {
+          && (kind < 2.5 || (kind > 4.5 && kind < 7.5) || (kind > 8.5 && kind < 12.5) || (kind > 12.5 && kind < 13.5))) {
         float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
         float envelope = exp(-shakeAge * 1.05);
         float waveX = sin(shakeAge * 8.2) * 0.39 * uShakeAmp * envelope;
@@ -1766,7 +1774,7 @@ window.ready = false;
           Math.min(1.25, c[0] * facetShade + (highlight ? 0.12 : 0)),
           Math.min(1.20, c[1] * facetShade + (highlight ? 0.10 : 0)),
           Math.min(1.10, c[2] * facetShade + (highlight ? 0.07 : 0)),
-          0.062 + rng() * 0.014, 4.0, 0.0);
+          0.062 + rng() * 0.014, 13.0, 0.0);
       }
     }
   }
@@ -1780,7 +1788,7 @@ window.ready = false;
         const u = i / 14, v = j / 14, w = 1 - u - v;
         pushP(a[0] * u + b[0] * v, topY + a[1] * u + b[1] * v,
           -0.25 * w - 0.10 * (u + v),
-          0.76, 0.43, 0.075, 0.058 + rng() * 0.012, 4.0, 0.0);
+          0.76, 0.43, 0.075, 0.058 + rng() * 0.012, 13.0, 0.0);
       }
     }
   }
@@ -1796,7 +1804,7 @@ window.ready = false;
         const f = d / 5;
         pushP(x, topY + y, starRimZ * (1 - f) - 0.30 * f,
           1.00, 0.70 + 0.20 * (1 - f), 0.20 + 0.28 * (1 - f),
-          0.082 + rng() * 0.020, 4.0, 0.0);
+          0.082 + rng() * 0.020, 13.0, 0.0);
       }
     }
     // Fine polished edge highlight on the five outer tips.
@@ -1804,13 +1812,13 @@ window.ready = false;
       const t = j / 24;
       pushP(p[0] * (1 - t) + q[0] * t,
         topY + p[1] * (1 - t) + q[1] * t,
-        0.145, 1.00, 0.91, 0.56, 0.052, 4.0, 0.0);
+        0.145, 1.00, 0.91, 0.56, 0.052, 13.0, 0.0);
     }
   }
 
   // Small central champagne glint only; it no longer masks the solid star with a giant flare.
-  pushP(0, topY, 0.38, 1.00, 0.98, 0.82, 0.19, 4.0, 0.0);
-  pushP(0, topY, 0.39, 1.00, 0.78, 0.30, 0.10, 4.0, 0.0);
+  pushP(0, topY, 0.38, 1.00, 0.98, 0.82, 0.19, 13.0, 0.0);
+  pushP(0, topY, 0.39, 1.00, 0.78, 0.30, 0.10, 13.0, 0.0);
 
   // A dimensional ruby-red satin bow immediately beneath the five-point star.
   const bowY = -0.76;
@@ -1831,14 +1839,14 @@ window.ready = false;
           highlight ? bowLight[0] : bowRed[0],
           highlight ? bowLight[1] : bowRed[1],
           highlight ? bowLight[2] : bowRed[2],
-          0.066 + rng() * 0.018, 4.0, 0.0);
+          0.066 + rng() * 0.018, 13.0, 0.0);
       }
     }
     for (let j = 0; j < 90; j++) {
       const t = j / 89;
       pushP(side * (0.10 + 0.29 * t),
         topY + bowY + 0.12 * Math.sin(t * Math.PI) * (side > 0 ? 1 : -1),
-        0.315, 1.00, 0.30, 0.32, 0.085, 4.0, 0.0);
+        0.315, 1.00, 0.30, 0.32, 0.085, 13.0, 0.0);
     }
   }
   // Two curved, tapered hanging satin tails with brighter rolled edges.
@@ -1858,7 +1866,7 @@ window.ready = false;
           edge ? bowLight[0] : bowRed[0],
           edge ? bowLight[1] : bowRed[1],
           edge ? bowLight[2] : bowRed[2],
-          0.052 + rng() * 0.018, 4.0, 0.0);
+          0.052 + rng() * 0.018, 13.0, 0.0);
       }
     }
   }
@@ -1872,7 +1880,7 @@ window.ready = false;
       front ? bowLight[0] : bowDark[0],
       front ? bowLight[1] : bowDark[1],
       front ? bowLight[2] : bowDark[2],
-      0.090 + rng() * 0.025, 4.0, 0.0);
+      0.090 + rng() * 0.025, 13.0, 0.0);
   }
 
   // Layer 7 (Kind 6): 36,000 OPULENT IMPERIAL GILDED ASTROLABE STAR-RINGS + SLEEK JEWEL GEMS + WAKES + CORE!
