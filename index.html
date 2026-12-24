@@ -159,6 +159,14 @@
     .sub.personal-wish { max-width: 84vw; font-size: clamp(12px, 3.5vw, 16px); letter-spacing: 0.08em; line-height: 1.8; }
     .tag-bottom.personal-from { font-size: 10px; letter-spacing: 0.16em; }
   }
+
+/* 独立祝福层：不依赖原片尾标题动画的 DOM 更新 */
+#personalWishCard{position:fixed;z-index:25;left:50%;bottom:clamp(64px,12vh,130px);width:min(88vw,760px);transform:translate(-50%,18px);text-align:center;pointer-events:none;opacity:0;transition:opacity 3.2s ease,transform 3.2s ease;color:#fff3d5;text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 28px rgba(255,211,132,.35);font-family:Georgia,"Songti SC","Noto Serif SC",serif}
+#personalWishCard.visible{opacity:1;transform:translate(-50%,0)}
+#personalWishCard .pw-to{font-size:clamp(11px,2vw,15px);letter-spacing:.38em;color:rgba(255,220,160,.8);margin-bottom:12px}
+#personalWishCard .pw-message{font-size:clamp(17px,3.4vw,27px);line-height:1.8;letter-spacing:.08em}
+#personalWishCard .pw-from{font-size:clamp(11px,1.8vw,14px);letter-spacing:.28em;color:rgba(255,224,177,.78);margin-top:15px}
+@media(max-width:700px){#personalWishCard{bottom:clamp(76px,13vh,120px);width:86vw}#personalWishCard .pw-message{font-size:clamp(15px,4vw,19px);line-height:1.9}}
 </style>
 <!-- pages-redeploy-2026-12-24 -->
 </head>
@@ -2466,5 +2474,26 @@ window.ready = false;
   })();
 })();
 </script>
-<div style="position:fixed;left:12px;bottom:10px;z-index:30;color:rgba(255,235,200,.38);font:10px/1.5 sans-serif;letter-spacing:.08em;pointer-events:none">Based on “鎏金星河 · 圣夜织梦” · Original: github.com/scsunchen/particle-xmas-tree</div></body>
+<div style="position:fixed;left:12px;bottom:10px;z-index:30;color:rgba(255,235,200,.38);font:10px/1.5 sans-serif;letter-spacing:.08em;pointer-events:none">Based on “鎏金星河 · 圣夜织梦” · Original: github.com/scsunchen/particle-xmas-tree</div>
+<div id="personalWishCard" aria-live="polite">
+  <div class="pw-to" id="pwTo"></div>
+  <div class="pw-message" id="pwMessage"></div>
+  <div class="pw-from" id="pwFrom"></div>
+</div>
+<script>
+(function(){
+  const p=new URLSearchParams(window.location.search);
+  const to=(p.get('to')||'').trim().slice(0,24);
+  const wish=(p.get('wish')||'').trim().slice(0,100);
+  const from=(p.get('from')||'').trim().slice(0,24);
+  if(!to&&!wish&&!from)return;
+  const card=document.getElementById('personalWishCard');
+  document.getElementById('pwTo').textContent=to?'TO · '+to:'';
+  document.getElementById('pwMessage').textContent=wish||'愿这个圣诞，有温暖相伴。';
+  document.getElementById('pwFrom').textContent=from?'— '+from+' —':'';
+  // 主动画先完整播放，再让祝福缓缓浮现。
+  window.setTimeout(()=>card.classList.add('visible'),14500);
+})();
+</script>
+</body>
 </html>
