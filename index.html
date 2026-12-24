@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v69 | solid-volumetric-five-point-gold-star-red-satin-bow -->
+  <!-- BUILD: 2026-12-25-v70 | smaller-solid-star-stronger-bow-no-pre-firework-halo -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1257,13 +1257,7 @@ window.ready = false;
           alpha = max(alpha, magic * 0.96);
           sz *= 1.0 + magic * 0.58;
         }
-        if (kind > 4.5 && kind < 5.5) {
-          float starPower = smoothstep(2.82, 3.35, uAwakenAge);
-          float starPulse = 1.0 + 0.22 * sin(max(0.0, uAwakenAge - 3.0) * 8.0);
-          col = mix(col, vec3(0.72, 0.96, 1.0), starPower * 0.52);
-          col *= 1.0 + starPower * 2.2;
-          sz *= 1.0 + starPower * 1.55 * starPulse;
-        }
+        // Removed the pre-fireworks star enlargement/halo; the topper stays at a steady size.
       }
 
       vec4 clip = uVP * vec4(pos, 1.0);
@@ -1736,9 +1730,9 @@ window.ready = false;
   // Layer 6: SOLID VOLUMETRIC FIVE-POINT GOLD STAR + RUBY RED BOW.
   // The star is a filled particle-surface mesh, not an outline or wireframe.
   // Kind 3 uses compact round material particles so the facets read as a solid object.
-  const crownStarOuter = 0.86;
-  const crownStarInner = 0.385;
-  const crownStarDepth = 0.16;
+  const crownStarOuter = 0.62;
+  const crownStarInner = 0.278;
+  const crownStarDepth = 0.125;
   const crownStarOutline = [];
   for (let k = 0; k < 10; k++) {
     const angle = Math.PI / 2 + k * Math.PI / 5;
@@ -1753,8 +1747,8 @@ window.ready = false;
     [0.88, 0.53, 0.09], [1.00, 0.94, 0.68],
     [0.96, 0.66, 0.12]
   ];
-  const starCenterZ = 0.43;
-  const starRimZ = 0.10;
+  const starCenterZ = 0.34;
+  const starRimZ = 0.085;
   for (let k = 0; k < 10; k++) {
     const a = crownStarOutline[k];
     const b = crownStarOutline[(k + 1) % 10];
@@ -1785,7 +1779,7 @@ window.ready = false;
       for (let j = 0; j <= 14 - i; j++) {
         const u = i / 14, v = j / 14, w = 1 - u - v;
         pushP(a[0] * u + b[0] * v, topY + a[1] * u + b[1] * v,
-          -0.30 * w - 0.12 * (u + v),
+          -0.25 * w - 0.10 * (u + v),
           0.76, 0.43, 0.075, 0.040 + rng() * 0.012, 3.0, 0.0);
       }
     }
@@ -1802,7 +1796,7 @@ window.ready = false;
         const f = d / 5;
         pushP(x, topY + y, starRimZ * (1 - f) - 0.30 * f,
           1.00, 0.70 + 0.20 * (1 - f), 0.20 + 0.28 * (1 - f),
-          0.043 + rng() * 0.018, 3.0, 0.0);
+          0.060 + rng() * 0.020, 3.0, 0.0);
       }
     }
     // Fine polished edge highlight on the five outer tips.
@@ -1815,23 +1809,23 @@ window.ready = false;
   }
 
   // Small central champagne glint only; it no longer masks the solid star with a giant flare.
-  pushP(0, topY, 0.47, 1.00, 0.98, 0.82, 0.30, 5.0, 0.99);
-  pushP(0, topY, 0.48, 1.00, 0.78, 0.30, 0.16, 5.0, 0.99);
+  pushP(0, topY, 0.38, 1.00, 0.98, 0.82, 0.19, 5.0, 0.99);
+  pushP(0, topY, 0.39, 1.00, 0.78, 0.30, 0.10, 5.0, 0.99);
 
   // A dimensional ruby-red satin bow immediately beneath the five-point star.
-  const bowY = -0.98;
+  const bowY = -0.76;
   const bowRed = [0.92, 0.018, 0.055];
   const bowLight = [1.00, 0.20, 0.24];
   const bowDark = [0.42, 0.006, 0.025];
   // Two plump loops, layered as filled elliptical bands with raised folds.
   for (let side = -1; side <= 1; side += 2) {
-    for (let layer = 0; layer < 8; layer++) {
+    for (let layer = 0; layer < 11; layer++) {
       for (let j = 0; j < 112; j++) {
         const a = j / 112 * Math.PI * 2;
-        const scale = 0.72 + layer * 0.045;
-        const x = side * (0.13 + 0.25 * Math.cos(a) * scale);
-        const y = bowY + 0.17 * Math.sin(a) * scale;
-        const z = 0.22 + 0.045 * Math.cos(a) + (layer - 3.5) * 0.009;
+        const scale = 0.72 + layer * 0.030;
+        const x = side * (0.13 + 0.29 * Math.cos(a) * scale);
+        const y = bowY + 0.205 * Math.sin(a) * scale;
+        const z = 0.22 + 0.045 * Math.cos(a) + (layer - 5) * 0.008;
         const highlight = (j % 16 < 4) || layer === 7;
         pushP(x, topY + y, z,
           highlight ? bowLight[0] : bowRed[0],
@@ -1844,7 +1838,7 @@ window.ready = false;
       const t = j / 89;
       pushP(side * (0.10 + 0.29 * t),
         topY + bowY + 0.12 * Math.sin(t * Math.PI) * (side > 0 ? 1 : -1),
-        0.315, 1.00, 0.30, 0.32, 0.048, 3.0, 0.0);
+        0.315, 1.00, 0.30, 0.32, 0.065, 3.0, 0.0);
     }
   }
   // Two curved, tapered hanging satin tails with brighter rolled edges.
@@ -1852,7 +1846,7 @@ window.ready = false;
     for (let j = 0; j < 150; j++) {
       const t = j / 149;
       const centerX = side * (0.07 + 0.24 * t + 0.045 * Math.sin(t * Math.PI));
-      const centerY = bowY - 0.10 - 0.58 * t;
+      const centerY = bowY - 0.12 - 0.52 * t;
       const width = 0.105 * (1.0 - 0.52 * t);
       for (let strip = -4; strip <= 4; strip++) {
         const u = strip / 4;
@@ -1864,7 +1858,7 @@ window.ready = false;
           edge ? bowLight[0] : bowRed[0],
           edge ? bowLight[1] : bowRed[1],
           edge ? bowLight[2] : bowRed[2],
-          0.039 + rng() * 0.016, 3.0, 0.0);
+          0.052 + rng() * 0.018, 3.0, 0.0);
       }
     }
   }
@@ -1878,7 +1872,7 @@ window.ready = false;
       front ? bowLight[0] : bowDark[0],
       front ? bowLight[1] : bowDark[1],
       front ? bowLight[2] : bowDark[2],
-      0.052 + rng() * 0.025, 3.0, 0.0);
+      0.070 + rng() * 0.025, 3.0, 0.0);
   }
 
   // Layer 7 (Kind 6): 36,000 OPULENT IMPERIAL GILDED ASTROLABE STAR-RINGS + SLEEK JEWEL GEMS + WAKES + CORE!
