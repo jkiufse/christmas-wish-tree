@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v48 | tree-highlight-control-only-on-zoom-out -->
+  <!-- BUILD: 2026-12-25-v49 | tree-light-output-control-and-higher-shake-threshold -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -606,7 +606,7 @@ window.ready = false;
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
     uniform float uTapRate;
-    uniform float uTreeHighlightScale; // 拉远时只压树体高亮，不改变背景与星海
+    uniform float uTreeLightScale; // 拉远时降低树体粒子整体发光输出，不改变背景与星海
     uniform float uShakeTime; uniform float uShakeAmp;
     uniform float uTap0X; uniform float uTap0Z; uniform float uTap0Time; uniform float uTap0Active;
     uniform float uTap1X; uniform float uTap1Z; uniform float uTap1Time; uniform float uTap1Active;
@@ -1229,13 +1229,12 @@ window.ready = false;
       vec4 clip = uVP * vec4(pos, 1.0);
       gl_Position = clip;
       float dist = max(clip.w, 0.38);
-      // 只压低树体粒子中已经进入高亮区的部分；中低亮度细节、背景与星海保持原值。
+      // 树体使用加法混合并参与 HDR bloom；仅压高亮不足以抑制远景累积，因此衰减树体全部发光输出。
+      // 树枝、缎带、冠星、装饰环、树干与内部光雾一起控制；星海/背景/烟花不受影响。
       float treeKindMask = (kind < 2.5 || (kind > 4.5 && kind < 7.5)
                          || (kind > 8.5 && kind < 9.5)
-                         || (kind > 10.5 && kind < 12.5)) ? 1.0 : 0.0;
-      float treeLuma = dot(max(col, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
-      float treeHighlight = smoothstep(0.55, 1.75, treeLuma);
-      col *= mix(1.0, uTreeHighlightScale, treeKindMask * treeHighlight);
+                         || (kind > 9.5 && kind < 12.5)) ? 1.0 : 0.0;
+      col *= mix(1.0, uTreeLightScale, treeKindMask);
       vCol = col;
       vKind = kind;
       vAlpha = alpha;
@@ -2410,9 +2409,9 @@ window.ready = false;
         gl.uniform1f(U(partProg, 'uTap' + i + 'Active'), tap.active);
       }
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
-      const zoomForTreeHighlights = clamp((window.__userOrbit && window.__userOrbit.zoom) || 1.0, 0.62, 1.8);
-      const treeHighlightScale = 1.0 - 0.42 * smoothstep(1.0, 0.62, zoomForTreeHighlights);
-      gl.uniform1f(U(partProg, 'uTreeHighlightScale'), treeHighlightScale);
+      const zoomForTreeLight = clamp((window.__userOrbit && window.__userOrbit.zoom) || 1.0, 0.62, 1.8);
+      const treeLightScale = 1.0 - 0.82 * smoothstep(1.0, 0.62, zoomForTreeLight);
+      gl.uniform1f(U(partProg, 'uTreeLightScale'), treeLightScale);
       gl.drawArrays(gl.POINTS, 0, count);
     }
 
@@ -2669,10 +2668,10 @@ window.ready = false;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     const gestureDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     if (gestureDistance > 9) orbitDragged = true;
-    if (orbitDragged && !orbitShakeTriggered && gestureDistance > 18
+    if (orbitDragged && !orbitShakeTriggered && gestureDistance > 42
         && performance.now() - orbitDownAt < 3500) {
       orbitShakeTriggered = true;
-      const shakeAmp = clamp(gestureDistance / 105, 1.05, 1.65);
+      const shakeAmp = clamp(gestureDistance / 130, 1.05, 1.65);
       treeShakeTime = lastT;
       treeShakeAmp = shakeAmp;
       window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:shakeAmp}}));
@@ -2699,8 +2698,8 @@ window.ready = false;
     const localY = (ev.clientY - rect.top) / rect.height;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
-    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 18 && swipeDuration < 3500) {
-      const shakeAmp = clamp(swipeDistance / 105, 1.05, 1.65);
+    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 42 && swipeDuration < 3500) {
+      const shakeAmp = clamp(swipeDistance / 130, 1.05, 1.65);
       treeShakeTime = lastT;
       treeShakeAmp = shakeAmp;
       window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:shakeAmp}}));
