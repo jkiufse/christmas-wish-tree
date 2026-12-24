@@ -529,7 +529,7 @@ window.ready = false;
       for (int mi = 0; mi < 6; mi++) {
         float fi = float(mi);
         float cycle = mod(meteorTime + fi * 1.08, 6.48);
-        float active = smoothstep(0.0, 0.12, cycle) * (1.0 - smoothstep(1.12, 1.42, cycle));
+        float meteorActive = smoothstep(0.0, 0.12, cycle) * (1.0 - smoothstep(1.12, 1.42, cycle));
         float travel = clamp(cycle / 1.28, 0.0, 1.0);
         float lane = mod(fi, 3.0);
         float row = floor(fi / 3.0);
@@ -544,7 +544,7 @@ window.ready = false;
         float halo = exp(-across * across * 220.0) * tail * 0.24;
         float headGlow = exp(-dot(delta, delta) * 820.0);
         float shimmer = 0.82 + 0.18 * sin(fi * 7.1 + meteorTime * 1.7);
-        meteorGlow += vec3(1.0, 0.84, 0.62) * (core * 1.55 + halo + headGlow * 0.82) * active * shimmer;
+        meteorGlow += vec3(1.0, 0.84, 0.62) * (core * 1.55 + halo + headGlow * 0.82) * meteorActive * shimmer;
       }
       col += meteorGlow * skyMask;
 
