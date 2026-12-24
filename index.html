@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v36 | restore-visible-touch-ripple -->
+  <!-- BUILD: 2026-12-24-v37 | fix-ripple-shader-scope -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -760,6 +760,7 @@ window.ready = false;
 
         // 轻触后，星海像平静水面一样缓缓起波：先柔和显现，再低速向外扩散。
         float touchAge = uTime - uTouchRipple.z;
+        float surfaceWave = 0.0;
         if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
           vec2 fromTouch = pos.xz - uTouchRipple.xy;
           float touchDist = length(fromTouch);
@@ -770,7 +771,7 @@ window.ready = false;
           // 保持柔和宽波面，同时让波纹更快进入扩散状态。
           float spread = exp(-abs(ringDelta) * 0.52);
           float decay = exp(-touchAge * 0.40) * reveal;
-          float surfaceWave = sin(ringDelta * 2.65) * spread * decay;
+          surfaceWave = sin(ringDelta * 2.65) * spread * decay;
           float secondaryWave = sin(ringDelta * 4.15 - 0.55) * exp(-abs(ringDelta) * 0.82) * decay;
           pos.y += surfaceWave * 0.135 + secondaryWave * 0.032;
           pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.022);
