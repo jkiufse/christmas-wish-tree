@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v80 | bow-size-and-crown-output-020 -->
+  <!-- BUILD: 2026-12-25-v81 | glossy-crown-and-larger-bow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1312,10 +1312,12 @@ window.ready = false;
 
       float shape = 0.0;
       if (vKind > 12.5 && vKind < 13.5) {
-        // Solid metal and satin surfaces only: no radial glow or starburst rays.
+        // Glossy metallic star and satin bow: tight surface reflections, no surrounding halo.
         float edge = 1.0 - smoothstep(0.90, 1.0, r);
-        float face = 0.90 + 0.10 * exp(-r2 * 5.0);
-        shape = edge * face;
+        float broadReflection = exp(-((p.x + 0.28) * (p.x + 0.28) * 5.0 + (p.y - 0.34) * (p.y - 0.34) * 8.0));
+        float sharpGlint = exp(-((p.x + 0.34) * (p.x + 0.34) * 58.0 + (p.y - 0.42) * (p.y - 0.42) * 92.0));
+        float satinStreak = exp(-abs(p.y - 0.30) * 34.0) * exp(-abs(p.x + 0.10) * 2.8);
+        shape = edge * (0.78 + broadReflection * 0.22 + sharpGlint * 0.62 + satinStreak * 0.12);
       } else if (vKind > 4.5 && vKind < 5.5) {
         // Razor-sharp 8-point Star of Bethlehem
         float core = exp(-r * 6.8);
@@ -1353,11 +1355,6 @@ window.ready = false;
         float core = exp(-r2 * 5.2);
         float disc = smoothstep(1.0, 0.18, r) * 0.44;
         shape = core * 1.15 + disc * 0.58;
-      } else if (vKind > 12.5 && vKind < 13.5) {
-        // Crown star and bow: opaque, restrained material surface with no internal glow.
-        float face = smoothstep(1.0, 0.72, r);
-        float core = exp(-r2 * 10.0);
-        shape = face * 0.62 + core * 0.18;
       } else if (vKind > 11.5) {
         // Luminous Heart-Core Celestial Energy Helix bead
         float core = exp(-r2 * 8.2);
@@ -1492,7 +1489,7 @@ window.ready = false;
     // Crown topper: reduce actual model dimensions and particle footprint, not just a size multiplier.
     if (kind > 12.5 && kind < 13.5) {
       // Shrink the complete topper around the tree tip, including the bow and its tails.
-      const crownXYScale = kind > 13.1 ? 0.66 : 0.48;
+      const crownXYScale = kind > 13.1 ? 0.82 : 0.48;
       x *= crownXYScale;
       y = topY + (y - topY) * crownXYScale;
       z *= 0.68;
@@ -1854,9 +1851,9 @@ window.ready = false;
 
   // A dimensional ruby-red satin bow immediately beneath the five-point star.
   const bowY = -0.76;
-  const bowRed = [0.42, 0.006, 0.018];
-  const bowLight = [0.48, 0.025, 0.035];
-  const bowDark = [0.16, 0.002, 0.006];
+  const bowRed = [0.72, 0.018, 0.045];
+  const bowLight = [0.92, 0.12, 0.16];
+  const bowDark = [0.30, 0.006, 0.014];
   // Two plump loops, layered as filled elliptical bands with raised folds.
   for (let side = -1; side <= 1; side += 2) {
     for (let layer = 0; layer < 8; layer++) {
