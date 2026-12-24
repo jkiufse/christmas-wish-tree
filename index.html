@@ -1926,6 +1926,9 @@ window.ready = false;
   //   13.0-18.0s: Damped golden-ratio finale (tree + reflection right, gold serif title left)
   // =========================================================================
   function getCamera(t) {
+    // 片尾待机：锁定最终构图参数，只让镜头围绕圣诞树与倒影缓慢环绕。
+    const idleOrbitTime = Math.max(0, t - LOOP);
+    if (idleOrbitTime > 0) t = LOOP;
     let angle, radius, camY, lookX = 0, lookY = 0, lookZ = 0, bank = 0, fov = 45;
 
     if (t < T_SPIRAL) {
@@ -2002,6 +2005,8 @@ window.ready = false;
       shakeY += Math.cos(d * 68.0) * amp;
     }
 
+    // 待机时以舒缓速度持续环绕，让树体与地面的星河产生整体旋转视差。
+    angle += idleOrbitTime * 0.85;
     const eye = [
       Math.sin(angle) * radius + lookX + shakeX,
       Math.max(floorY + 0.30, camY + shakeY),
@@ -2141,7 +2146,7 @@ window.ready = false;
 
   window.render = function(t) {
     lastT = t;
-    const cam = fitCamera(getCamera(Math.min(t, LOOP)), W / H);
+    const cam = fitCamera(getCamera(t), W / H);
     const vp = mulMat(perspective(cam.fov * Math.PI / 180, W / H, 0.1, 140), lookAt(cam.eye, cam.center, cam.up));
 
     // Exact 117.2 BPM beat pulse matching Snigellin - Sakura Tears (0.512s/beat, silent breath 6.3-7.98s, huge Drop @ 8.0s!)
