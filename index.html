@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- v54-mobile-850-larger-snowflakes -->
+<!-- v55-mobile-snow-performance-higher-shake-threshold -->
 </head>
 <body>
 <div id="stage">
@@ -2659,7 +2659,7 @@ window.ready = false;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     const gestureDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     if (gestureDistance > 9) orbitDragged = true;
-    if (orbitDragged && !orbitShakeTriggered && gestureDistance > 42
+    if (orbitDragged && !orbitShakeTriggered && gestureDistance > 70
         && performance.now() - orbitDownAt < 3500) {
       orbitShakeTriggered = true;
       const shakeAmp = clamp(gestureDistance / 130, 1.05, 1.65);
@@ -2689,7 +2689,7 @@ window.ready = false;
     const localY = (ev.clientY - rect.top) / rect.height;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
-    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 42 && swipeDuration < 3500) {
+    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 70 && swipeDuration < 3500) {
       const shakeAmp = clamp(swipeDistance / 130, 1.05, 1.65);
       treeShakeTime = lastT;
       treeShakeAmp = shakeAmp;
@@ -2874,7 +2874,7 @@ window.ready = false;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 高密度细雪：以微小、半透明的雪粒为主，少量近景柔焦雪点拉开空间层次。
-  const count=mobile?850:1600;
+  const count=mobile?420:1600;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
@@ -2951,7 +2951,7 @@ window.ready = false;
   function frame(ts){
     if(!snowStarted){raf=0;return;}
     raf=requestAnimationFrame(frame);
-    if(ts-last<20)return;
+    if(ts-last<(mobile?30:20))return;
     const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
     if(fadeSnow){
       snowLevel=Math.max(0,snowLevel-dt/5.2);
