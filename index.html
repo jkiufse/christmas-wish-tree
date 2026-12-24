@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v78 | crown-geometry-density-and-glow-reduction -->
+  <!-- BUILD: 2026-12-25-v79 | crown-matte-no-glow-and-lower-output -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1291,9 +1291,9 @@ window.ready = false;
       float crownMax = (kind > 12.5 && kind < 13.5) ? 3.6 : maxPt;
       if (kind > 12.5 && kind < 13.5) {
         // Keep crown particles compact and below the bloom/flare energy range.
-        col *= 0.58;
-        alpha *= 0.78;
-        sz *= 0.72;
+        col *= 0.34;
+        alpha *= 0.58;
+        sz *= 0.62;
       }
       gl_PointSize = clamp(sz * (uHeight * 0.52) / dist * crownScale, crownMin, crownMax);
     }
@@ -1353,6 +1353,11 @@ window.ready = false;
         float core = exp(-r2 * 5.2);
         float disc = smoothstep(1.0, 0.18, r) * 0.44;
         shape = core * 1.15 + disc * 0.58;
+      } else if (vKind > 12.5 && vKind < 13.5) {
+        // Crown star and bow: opaque, restrained material surface with no internal glow.
+        float face = smoothstep(1.0, 0.72, r);
+        float core = exp(-r2 * 10.0);
+        shape = face * 0.62 + core * 0.18;
       } else if (vKind > 11.5) {
         // Luminous Heart-Core Celestial Energy Helix bead
         float core = exp(-r2 * 8.2);
@@ -1375,7 +1380,7 @@ window.ready = false;
         float micro = (exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 5.5) + exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 5.5)) * 0.22;
         shape = core + glow + micro;
       }
-      float crownOutput = (vKind > 12.5 && vKind < 13.5) ? 0.28 : 1.0;
+      float crownOutput = (vKind > 12.5 && vKind < 13.5) ? 0.12 : 1.0;
       fragColor = vec4(vCol * shape * vAlpha * crownOutput, 1.0);
     }
   `);
@@ -1490,7 +1495,7 @@ window.ready = false;
       x *= 0.48;
       y = topY + (y - topY) * 0.48;
       z *= 0.68;
-      r *= 0.38; g *= 0.38; b *= 0.38;
+      r *= 0.58; g *= 0.58; b *= 0.58;
       size *= 0.42;
     }
     positions.push(x, y, z);
@@ -1848,9 +1853,9 @@ window.ready = false;
 
   // A dimensional ruby-red satin bow immediately beneath the five-point star.
   const bowY = -0.76;
-  const bowRed = [0.72, 0.012, 0.035];
-  const bowLight = [0.78, 0.075, 0.10];
-  const bowDark = [0.26, 0.004, 0.012];
+  const bowRed = [0.42, 0.006, 0.018];
+  const bowLight = [0.48, 0.025, 0.035];
+  const bowDark = [0.16, 0.002, 0.006];
   // Two plump loops, layered as filled elliptical bands with raised folds.
   for (let side = -1; side <= 1; side += 2) {
     for (let layer = 0; layer < 8; layer++) {
