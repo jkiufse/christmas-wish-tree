@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v52 | restore-gold-and-drive-native-sea-wave -->
+  <!-- BUILD: 2026-12-24-v29 | stage-pointer-orbit -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -169,6 +169,13 @@
 #personalWishCard .pw-from{font-size:clamp(11px,1.8vw,14px);letter-spacing:.28em;color:rgba(255,224,177,.78);margin-top:15px}
 @media(max-width:700px){#personalWishCard{bottom:clamp(76px,13vh,120px);width:86vw}#personalWishCard .pw-message{font-size:clamp(15px,4vw,19px);line-height:1.9}}
 
+/* 轻触星光：点按时在触点绽放一圈细金色星芒 */
+#touchSpark{position:fixed;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none}
+.touch-spark{position:absolute;width:8px;height:8px;border:1px solid rgba(255,232,184,.95);border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;animation:sparkBloom 1.25s ease-out forwards;box-shadow:0 0 14px rgba(255,218,135,.8),inset 0 0 8px rgba(255,255,255,.8)}
+.touch-spark:before,.touch-spark:after{content:"";position:absolute;left:50%;top:50%;background:linear-gradient(90deg,transparent,rgba(255,239,199,.95),transparent);transform:translate(-50%,-50%);border-radius:100%}
+.touch-spark:before{width:58px;height:1px}
+.touch-spark:after{width:1px;height:58px;background:linear-gradient(180deg,transparent,rgba(255,239,199,.95),transparent)}
+@keyframes sparkBloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:1}75%{opacity:.72}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
 #interactionHint{position:fixed;z-index:16;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.22em;color:rgba(255,231,190,.55);text-shadow:0 1px 10px #000;pointer-events:none;white-space:nowrap;opacity:0;animation:hintFade 5s ease 3s forwards}
 @keyframes hintFade{0%{opacity:0}20%{opacity:.9}75%{opacity:.7}100%{opacity:0}}
 
@@ -189,7 +196,7 @@
   <div class="tag-bottom" id="elTag">CRYSTAL GOLD · 3D PARTICLE EDITION</div>
 </div>
 </div>
-<div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
+<div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
 <audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" preload="auto" playsinline webkit-playsinline></audio>
 <button id="hint">🔊 点击开启声音</button>
 <div id="boot">
@@ -588,9 +595,6 @@ window.ready = false;
     uniform float uT0;      // 撞击/点火时刻（原版写死 1.0s，片头放慢后由 JS 传入 1.6s）
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
-    uniform float uTapPulse;
-    uniform float uTapTime;
-    uniform float uTapRate;
     out vec3 vCol;
     out float vKind;
     out float vAlpha;
@@ -749,19 +753,6 @@ window.ready = false;
         float swell = sin(rDist * 2.1 - uTime * 2.9) * 0.095 + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1) * 0.042;
         swell *= smoothstep(0.35, 1.8, rDist) * (0.75 + 0.45 * uBeatPulse);
 
-        // A tap gently bends the existing star-sea wave field; no extra ring or overlay.
-        float tapAge = (uTime - uTapTime) * uTapRate;
-        if (uTapPulse > 0.5 && tapAge >= 0.0 && tapAge < 4.8) {
-          float tapFront = 0.35 + tapAge * 1.35;
-          float tapDistance = rDist - tapFront;
-          float tapEnvelope = exp(-pow(tapDistance * 0.62, 2.0))
-                            * exp(-tapAge * 0.48)
-                            * smoothstep(0.0, 0.24, tapAge);
-          float tapPhase = sin(tapDistance * 2.25) * tapEnvelope;
-          swell += tapPhase * 0.105;
-          swell *= 1.0 + tapEnvelope * 0.16;
-        }
-
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
         float ringPhase = mod(max(0.0, uTime - uT0), 2.048);
         float rWave = ringPhase * 4.6;
@@ -782,11 +773,8 @@ window.ready = false;
         vec3 rippleTint = mix(vec3(0.45, 0.88, 1.0), vec3(1.0, 0.90, 0.58), 0.5 + 0.5 * sin(rDist * 1.8 - uTime * 2.2));
         col = mix(col, rippleTint, clamp(crest * 0.14 + innerCarpet * 0.06 + totalRing * 0.62, 0.0, 1.0));
         col = pow(col, vec3(1.16)) * (0.30 + innerCarpet * 0.18 + trunkPool * 0.05 + crest * 0.24 + totalRing * 1.05) * trunkContrast;
-
         alpha = vis * (0.78 + 0.22 * sin(uTime * 3.4 + phase * 58.0));
         sz *= (1.14 + innerCarpet * 0.16 + crest * 0.24 + totalRing * 0.58);
-
-
       }
 
       // -------------------------------------------------------------------
@@ -1970,28 +1958,6 @@ window.ready = false;
     return o;
   }
 
-  function invertMat4(m) {
-    const o=new Float32Array(16);
-    const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
-    const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
-    const d=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
-    if(!d)return null; const q=1/d;
-    o[0]=(a11*b11-a12*b10+a13*b09)*q;o[1]=(a02*b10-a01*b11-a03*b09)*q;o[2]=(a31*b05-a32*b04+a33*b03)*q;o[3]=(a22*b04-a21*b05-a23*b03)*q;
-    o[4]=(a12*b08-a10*b11-a13*b07)*q;o[5]=(a00*b11-a02*b08+a03*b07)*q;o[6]=(a32*b02-a30*b05-a33*b01)*q;o[7]=(a20*b05-a22*b02+a23*b01)*q;
-    o[8]=(a10*b10-a11*b08+a13*b06)*q;o[9]=(a01*b08-a00*b10-a03*b06)*q;o[10]=(a30*b04-a31*b02+a33*b00)*q;o[11]=(a21*b02-a20*b04-a23*b00)*q;
-    o[12]=(a11*b07-a10*b09-a12*b06)*q;o[13]=(a00*b09-a01*b07+a02*b06)*q;o[14]=(a31*b01-a30*b03-a32*b00)*q;o[15]=(a20*b03-a21*b01+a22*b00)*q;
-    return o;
-  }
-  function screenToStarSea(x,y) {
-    const floorY=-2.65;
-    const rect=document.getElementById('stage').getBoundingClientRect(), nx=(x-rect.left)/rect.width*2-1, ny=1-(y-rect.top)/rect.height*2;
-    const cam=fitCamera(getCamera(lastT),W/H), vp=mulMat(perspective(cam.fov*Math.PI/180,W/H,0.1,140),lookAt(cam.eye,cam.center,cam.up)), inv=invertMat4(vp);
-    if(!inv)return [0,0];
-    const unproject=(z)=>{const X=inv[0]*nx+inv[4]*ny+inv[8]*z+inv[12],Y=inv[1]*nx+inv[5]*ny+inv[9]*z+inv[13],Z=inv[2]*nx+inv[6]*ny+inv[10]*z+inv[14],W=inv[3]*nx+inv[7]*ny+inv[11]*z+inv[15];return [X/W,Y/W,Z/W];};
-    const n=unproject(-1),f=unproject(1),dy=f[1]-n[1]; if(Math.abs(dy)<1e-5)return [0,0];
-    const k=(floorY-n[1])/dy; return [n[0]+(f[0]-n[0])*k,n[2]+(f[2]-n[2])*k];
-  }
-
   // =========================================================================
   // CINEMA CAMERA CHOREOGRAPHY:
   //   0.0-1.0s: Crisp obsidian gilded star-ring convergence push-in
@@ -2301,9 +2267,6 @@ window.ready = false;
       gl.uniform1f(U(partProg, 'uT0'), T0);
       gl.uniform1f(U(partProg, 'uTD'), TD);
       gl.uniform1f(U(partProg, 'uTW'), T_SPIRAL);
-      gl.uniform1f(U(partProg, 'uTapPulse'), window.__tapPulse || 0);
-      gl.uniform1f(U(partProg, 'uTapTime'), window.__tapTime ?? -100);
-      gl.uniform1f(U(partProg, 'uTapRate'), playing ? 1.0 : 5.56);
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
       gl.drawArrays(gl.POINTS, 0, count);
     }
@@ -2514,41 +2477,28 @@ window.ready = false;
   window.__userOrbit = window.__userOrbit || { yaw: 0, pitch: 0, zoom: 1 };
   const orbitStage = document.getElementById('stage');
   let orbitPointer = null;
-  let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
+  let orbitLastX = 0, orbitLastY = 0;
   orbitStage.style.touchAction = 'none';
-  window.__tapPulse = 0;
-  window.__tapTime = -100;
   orbitStage.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('#hint')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     orbitPointer = ev.pointerId;
-    orbitLastX = orbitDownX = ev.clientX; orbitLastY = orbitDownY = ev.clientY;
-    orbitDragged = false;
+    orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
     ev.preventDefault();
   }, { passive: false });
   orbitStage.addEventListener('pointermove', (ev) => {
     if (orbitPointer !== ev.pointerId) return;
-    const dx=ev.clientX-orbitLastX,dy=ev.clientY-orbitLastY;
-    orbitLastX=ev.clientX; orbitLastY=ev.clientY;
-    if(Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)>9) orbitDragged=true;
-    if(orbitDragged){
-      window.__userOrbit.yaw-=dx*0.012;
-      window.__userOrbit.pitch=clamp(window.__userOrbit.pitch+dy*0.010,-1.48,1.48);
-    }
+    const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
+    orbitLastX = ev.clientX; orbitLastY = ev.clientY;
+    window.__userOrbit.yaw -= dx * 0.012;
+    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.010, -1.48, 1.48);
     ev.preventDefault();
   }, { passive: false });
   const endOrbitDrag = (ev) => {
-    if(orbitPointer!==ev.pointerId)return;
-    // 轻点舞台即扰动整片星海；不再依赖屏幕射线反投影，避免微信 WebView 中坐标失配。
-    if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10){
-      // 以星海中心为扰动源，让原有海面波场整体产生柔和扩散，而不是生成独立光圈。
-      const touchTime = playing ? lastT : LOOP + Math.max(0, (performance.now() - idleStartedAt) / 1000) * 0.18;
-      window.__tapTime = touchTime;
-      window.__tapPulse = 1;
-    }
-    orbitPointer=null;
-    try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
+    if (orbitPointer !== ev.pointerId) return;
+    orbitPointer = null;
+    try { orbitStage.releasePointerCapture(ev.pointerId); } catch(e) {}
   };
   orbitStage.addEventListener('pointerup', endOrbitDrag);
   orbitStage.addEventListener('pointercancel', endOrbitDrag);
@@ -2557,6 +2507,16 @@ window.ready = false;
     window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * Math.exp(ev.deltaY * 0.001), 0.62, 1.8);
   }, { passive: false });
 
+  // 触屏/鼠标轻点会出现一枚短暂星芒，不影响主画布的绘制与拖动。
+  const sparkLayer = document.getElementById('touchSpark');
+  let lastSparkAt = 0;
+  document.addEventListener('pointerdown', (ev) => {
+    if (!sparkLayer || ev.target.closest('#hint')) return;
+    const now = performance.now(); if (now - lastSparkAt < 180) return; lastSparkAt = now;
+    const s = document.createElement('i'); s.className = 'touch-spark';
+    s.style.left = ev.clientX + 'px'; s.style.top = ev.clientY + 'px';
+    sparkLayer.appendChild(s); s.addEventListener('animationend', () => s.remove(), {once:true});
+  }, {passive:true});
     if (hintEl) hintEl.addEventListener('click', (e) => { e.stopPropagation(); unmute(); });
     document.addEventListener('pointerdown', () => { if (!soundOn) unmute(); }, { passive: true });
     document.addEventListener('touchstart', () => { if (!soundOn) unmute(); }, { passive: true });
