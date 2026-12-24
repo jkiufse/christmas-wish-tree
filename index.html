@@ -177,6 +177,10 @@
 @keyframes sparkBloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:1}75%{opacity:.72}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
 #interactionHint{position:fixed;z-index:16;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.22em;color:rgba(255,231,190,.55);text-shadow:0 1px 10px #000;pointer-events:none;white-space:nowrap;opacity:0;animation:hintFade 5s ease 3s forwards}
 @keyframes hintFade{0%{opacity:0}20%{opacity:.9}75%{opacity:.7}100%{opacity:0}}
+
+#replayBtn{position:fixed;z-index:35;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;border:1px solid rgba(255,224,170,.55);border-radius:999px;padding:11px 25px;background:rgba(12,10,14,.58);backdrop-filter:blur(10px);color:#ffe8bd;font:12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.22em;box-shadow:0 0 24px rgba(255,205,120,.12);transition:opacity .8s ease,transform .8s ease}
+#replayBtn.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#replayBtn:active{transform:translate(-50%,1px) scale(.97)}
 </style>
 <!-- pages-redeploy-2026-12-24 -->
 </head>
@@ -196,7 +200,7 @@
 </div>
 <div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">轻触屏幕 · 点亮一颗星</div>
 <audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" loop preload="auto" playsinline webkit-playsinline></audio>
-<button id="hint">🔊 点击开启声音</button>
+<button id="hint">🔊 点击开启声音</button><button id="replayBtn" type="button">↻　再看一次</button>
 <div id="boot">
   <div class="gate-inner">
     <div class="g-eyebrow">MERRY CHRISTMAS · 2026</div>
@@ -2303,8 +2307,7 @@ window.ready = false;
   // 整体节奏放慢约 18%，音画保持同步。
   const PLAYBACK_RATE = 0.82;
   function nowT() {
-    if (audioEl && !audioEl.paused && audioEl.readyState >= 2) return audioEl.currentTime % LOOP;
-    return ((performance.now() - t0) / 1000 * PLAYBACK_RATE) % LOOP;
+    return Math.min(LOOP, ((performance.now() - t0) / 1000 * PLAYBACK_RATE));
   }
 
   /* ---------------- 尺寸/质量切换 ---------------- */
@@ -2343,10 +2346,17 @@ window.ready = false;
     const raw = lastTs ? ts - lastTs : 16.7;
     const dt = Math.min(160, raw);
     lastTs = ts;
-    window.render(nowT());
-    if (window.__dts) window.__dts[window.__dtsN++ % 240] = raw;   // 首轮/次轮帧时间诊断用（不截断）
+    const timeline = nowT();
+    window.render(Math.min(timeline, LOOP - 0.001));
+    if (window.__dts) window.__dts[window.__dtsN++ % 240] = raw;
     if (!booted) bootDone();
     if (!CAPTURE) governor(dt);
+    if (timeline >= LOOP) {
+      playing = false;
+      if (audioEl) { audioEl.pause(); try { audioEl.currentTime = 0; } catch(e) {} }
+      const rb = document.getElementById('replayBtn'); if (rb) rb.classList.add('show');
+      return;
+    }
     requestAnimationFrame(frame);
   }
 
@@ -2355,8 +2365,23 @@ window.ready = false;
     playing = true;
     t0 = performance.now();
     lastTs = 0; emaMs = 16; frames = 0;
+    if (audioEl && !MUTE) { try { audioEl.currentTime = 0; audioEl.playbackRate = PLAYBACK_RATE; } catch(e) {} }
     requestAnimationFrame(frame);
   }
+  // 结束后由观众主动选择是否重播，不再自动循环。
+  const replayBtn = document.getElementById('replayBtn');
+  if (audioEl) audioEl.loop = false;
+  if (replayBtn) replayBtn.addEventListener('click', () => {
+    replayBtn.classList.remove('show');
+    const card = document.getElementById('personalWishCard'); if (card) card.classList.remove('visible');
+    window.render(0);
+    if (audioEl && !MUTE) {
+      audioEl.currentTime = 0;
+      if (soundOn) audioEl.play().catch(() => {});
+      else { audioEl.muted = true; audioEl.play().catch(() => {}); }
+    }
+    play();
+  });
 
   /* ---------------- 声音：静音起播，点一下开声 ----------------
      内嵌 WebView / 手机浏览器都会拦「带声音的自动播放」，
