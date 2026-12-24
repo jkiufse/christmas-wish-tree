@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v75 | crown-topper-size-minus-10-percent -->
+  <!-- BUILD: 2026-12-25-v76 | crown-geometry-smaller-and-dimmer -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1187,8 +1187,9 @@ window.ready = false;
       // KIND 13: PERMANENT SOLID CROWN TOPPER (five-point star + red bow).
       // Dedicated material path: no snowfall, no timed ignition, no convergence culling.
       else if (kind < 13.5) {
-        col = min(col * 1.22 + vec3(0.025, 0.012, 0.002), vec3(1.0));
-        alpha = 1.0;
+        // Restrained satin/metal finish: no HDR boost or clipped white-hot highlights.
+        col = min(col * 0.88, vec3(0.82));
+        alpha = 0.94;
         sz *= 1.0;
       }
 
@@ -1284,9 +1285,9 @@ window.ready = false;
                   : (kind > 2.5 && kind < 3.5) ? 3.8
                   : (kind > 3.5 && kind < 4.5) ? 1.4
                   : 2.05;
-      float crownScale = (kind > 12.5 && kind < 13.5) ? 1.665 : 1.0;
-      float crownMin = (kind > 12.5 && kind < 13.5) ? 3.6 : minPt;
-      float crownMax = (kind > 12.5 && kind < 13.5) ? 25.2 : maxPt;
+      float crownScale = 1.0;
+      float crownMin = (kind > 12.5 && kind < 13.5) ? 2.6 : minPt;
+      float crownMax = (kind > 12.5 && kind < 13.5) ? 14.0 : maxPt;
       gl_PointSize = clamp(sz * (uHeight * 0.52) / dist * crownScale, crownMin, crownMax);
     }
   `, `#version 300 es
@@ -1476,6 +1477,14 @@ window.ready = false;
   // =========================================================================
   const positions = [], colors = [], metas = [];
   function pushP(x, y, z, r, g, b, size, kind, aux) {
+    // Crown topper: reduce actual model dimensions and particle footprint, not just a size multiplier.
+    if (kind > 12.5 && kind < 13.5) {
+      x *= 0.82;
+      y = topY + (y - topY) * 0.82;
+      z *= 0.90;
+      r *= 0.78; g *= 0.78; b *= 0.78;
+      size *= 0.72;
+    }
     positions.push(x, y, z);
     colors.push(r, g, b);
     metas.push(size, rng(), kind, aux);
