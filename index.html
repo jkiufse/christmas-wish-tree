@@ -2181,6 +2181,7 @@ window.ready = false;
 
   const FLARE_BASE = SMALL && !CAPTURE ? [1.4, 2.8, 5.2] : [1.1, 1.9, 3.1, 4.8, 7.2];
   function flareSteps() {
+    if (window.__snowPerformanceMode) return [1.9];
     if (qualityStep >= 2) return SMALL ? [1.9] : [1.3, 2.9];
     return FLARE_BASE;
   }
@@ -2413,8 +2414,9 @@ window.ready = false;
     drawParticles(1.0);
 
     // 2. Two-tier thresholded HDR bloom (crisp bright-pass threshold preserves every colorful crystal micro-spark!)
-    runBlur(sceneFBO.tex, bloomA, bloomB, bloomA.w, bloomA.h, 2, 0.72, 1.7, 1.7);
-    runBlur(bloomB.tex, bloomC, bloomD, bloomC.w, bloomC.h, CULL ? 2 : 3, 0.0, 1.9, 1.9);
+    const snowLite = !!window.__snowPerformanceMode;
+    runBlur(sceneFBO.tex, bloomA, bloomB, bloomA.w, bloomA.h, snowLite ? 1 : 2, 0.72, 1.7, 1.7);
+    runBlur(bloomB.tex, bloomC, bloomD, bloomC.w, bloomC.h, snowLite ? 1 : (CULL ? 2 : 3), 0.0, 1.9, 1.9);
     const flareTex = runAnamorphicFlare(sceneFBO.tex);
 
     // 3. Final 1.5x Supersampled Downsample + ACES Tonemap + Anti-Banding Dithering -> 1920x1080 Screen!
@@ -2550,9 +2552,14 @@ window.ready = false;
     requestAnimationFrame(frame);
   }
 
-  let idleStartedAt = 0;
+  let idleStartedAt = 0, idleLastRenderTs = 0;
   function idleFrame(ts) {
     if (playing) return;
+    if (window.__snowPerformanceMode && idleLastRenderTs && ts - idleLastRenderTs < 33) {
+      requestAnimationFrame(idleFrame);
+      return;
+    }
+    idleLastRenderTs = ts;
     const idleTime = Math.max(0, (ts - idleStartedAt) / 1000) * 0.18;
     window.render(LOOP + idleTime);
     requestAnimationFrame(idleFrame);
@@ -2921,6 +2928,7 @@ window.ready = false;
     if(snowStarted&&!fadeSnow)return;
     // 关闭过的雪景允许再次由滑动触发；恢复画布与按钮状态。
     fadeSnow=false;snowStarted=true;snowLevel=.12;
+    if(mobile)window.__snowPerformanceMode=true;
     canvas.style.display='block';
     if(snowButton){snowButton.disabled=false;snowButton.textContent='关闭飘雪';}
     document.body.classList.add('snow-ready');
@@ -2944,7 +2952,7 @@ window.ready = false;
     frameDt=Math.min((ts-last)/1000,.06)||.04;last=ts;windClock+=frameDt;
     if(fadeSnow){
       snowLevel=Math.max(0,snowLevel-frameDt/5.2);
-      if(snowLevel<=0){ctx.clearRect(0,0,w,h);canvas.style.display='none';if(snowButton)snowButton.textContent='飘雪已关闭';cancelAnimationFrame(raf);raf=0;return;}
+      if(snowLevel<=0){ctx.clearRect(0,0,w,h);canvas.style.display='none';if(mobile)window.__snowPerformanceMode=false;if(snowButton)snowButton.textContent='飘雪已关闭';cancelAnimationFrame(raf);raf=0;return;}
     }else snowLevel=Math.min(1,snowLevel+frameDt/2.8);
     if(windClock>2.8){windClock=0;windTarget=rand(-22,22);}
     wind+=(windTarget-wind)*Math.min(1,frameDt*.20);ctx.clearRect(0,0,w,h);
