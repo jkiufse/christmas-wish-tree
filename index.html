@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v53 | restore-original-tree-light-and-bright-dense-snow -->
+  <!-- BUILD: 2026-12-25-v58 | tree-awakening-tap-interaction -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -188,6 +188,22 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 #snowOff:disabled{opacity:.58;cursor:default}
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
+
+/* 点击树身：五秒鎏金唤醒仪式。纯 CSS 合成层，不新增 WebGL 粒子或 Canvas。 */
+#treeAwakening{position:fixed;z-index:14;left:50%;top:47%;width:clamp(230px,44vw,570px);height:min(72vh,760px);transform:translate(-50%,-50%);pointer-events:none;opacity:0;visibility:hidden;overflow:visible}
+#treeAwakening.playing{visibility:visible;animation:awakeningScene 5s ease-out both}
+#treeAwakening .awaken-glow{position:absolute;inset:12% 7% 5%;border-radius:50%;background:radial-gradient(ellipse at 50% 52%,rgba(255,210,126,.18),rgba(255,188,83,.07) 34%,transparent 70%);filter:blur(13px);opacity:0;animation:awakeningGlow 5s ease-out both}
+#treeAwakening .awaken-ring{position:absolute;left:50%;top:77%;width:18%;height:4%;border:1px solid rgba(255,226,163,.95);border-radius:50%;box-shadow:0 0 12px rgba(255,208,116,.65),inset 0 0 10px rgba(255,226,163,.35);transform:translate(-50%,-50%) scale(.25);opacity:0;animation:awakeningRing 2.25s cubic-bezier(.16,.72,.22,1) .12s both}
+#treeAwakening .awaken-ribbon{position:absolute;left:50%;top:82%;width:58%;height:72%;transform:translateX(-50%);opacity:0;background:conic-gradient(from 12deg at 50% 50%,transparent 0deg,rgba(255,230,174,.0) 35deg,rgba(255,221,151,.9) 48deg,rgba(255,191,91,.0) 66deg,transparent 160deg,rgba(255,229,177,.0) 245deg,rgba(255,223,157,.7) 258deg,transparent 278deg);mask:radial-gradient(ellipse,transparent 0 43%,#000 45% 46%,transparent 48%);-webkit-mask:radial-gradient(ellipse,transparent 0 43%,#000 45% 46%,transparent 48%);filter:drop-shadow(0 0 7px rgba(255,207,119,.9));animation:awakeningSpiral 3.15s ease-in-out .55s both}
+#treeAwakening .awaken-star{position:absolute;left:50%;top:7%;width:12px;height:12px;transform:translate(-50%,-50%) scale(.1);opacity:0;background:#fff8df;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);filter:drop-shadow(0 0 8px #ffd985);animation:awakeningStar 1.5s cubic-bezier(.2,.8,.2,1) 2.55s both}
+#treeAwakening .awaken-star:after{content:"";position:absolute;inset:-20px;background:radial-gradient(circle,rgba(255,229,173,.9),transparent 68%);border-radius:50%}
+@keyframes awakeningScene{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes awakeningGlow{0%,100%{opacity:0;transform:scale(.75)}18%{opacity:1;transform:scale(1)}72%{opacity:.75;transform:scale(1.08)}}
+@keyframes awakeningRing{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(5.6)}}
+@keyframes awakeningSpiral{0%{opacity:0;transform:translateX(-50%) rotate(-28deg) scale(.5)}18%{opacity:.95}72%{opacity:.82;transform:translateX(-50%) rotate(390deg) scale(1.02)}100%{opacity:0;transform:translateX(-50%) rotate(520deg) scale(1.1)}}
+@keyframes awakeningStar{0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(0)}35%{opacity:1;transform:translate(-50%,-50%) scale(3.2) rotate(45deg)}72%{opacity:.95;transform:translate(-50%,-50%) scale(2.1) rotate(90deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(4.2) rotate(135deg)}}
+@media(max-width:700px){#treeAwakening{width:min(76vw,390px);height:66vh;top:43%}#treeAwakening .awaken-ribbon{width:72%;height:74%}}
+
 </style>
 <!-- v56-mobile-batched-snow-low-cost-canvas -->
 </head>
@@ -206,7 +222,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 </div>
 </div>
 <canvas id="skySnow" aria-hidden="true"></canvas>
-<div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
+<div id="touchSpark" aria-hidden="true"></div><div id="treeAwakening" aria-hidden="true"><i class="awaken-glow"></i><i class="awaken-ring"></i><i class="awaken-ribbon"></i><i class="awaken-star"></i></div><div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
 <audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" preload="auto" playsinline webkit-playsinline></audio>
 <button id="hint">🔊 点击开启声音</button>
 <div id="boot">
@@ -2626,6 +2642,23 @@ window.ready = false;
   let touchPinching = false, pinchLastDistance = 0;
   window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
   let nextTapSlot = 0;
+  // 仅轻触树身触发；动画完整结束后才重新开放触发。
+  const awakeningLayer = document.getElementById('treeAwakening');
+  let awakeningLocked = false;
+  let awakeningTimer = 0;
+  function triggerTreeAwakening() {
+    if (awakeningLocked || !awakeningLayer) return false;
+    awakeningLocked = true;
+    awakeningLayer.classList.remove('playing');
+    void awakeningLayer.offsetWidth;
+    awakeningLayer.classList.add('playing');
+    clearTimeout(awakeningTimer);
+    awakeningTimer = setTimeout(() => {
+      awakeningLayer.classList.remove('playing');
+      awakeningLocked = false;
+    }, 5100);
+    return true;
+  }
   orbitStage.style.touchAction = 'none';
   const pointerDistance = () => {
     const pts = Array.from(activePointers.values());
@@ -2702,7 +2735,13 @@ window.ready = false;
       treeShakeAmp = shakeAmp;
       window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:shakeAmp}}));
     }
-    if (!orbitDragged && swipeDistance < 10 && localY > 0.48) {
+    if (!orbitDragged && swipeDistance < 10) {
+      const localX = (ev.clientX - rect.left) / rect.width;
+      const localY01 = (ev.clientY - rect.top) / rect.height;
+      // 树身的屏幕投影热区：不把天空、标题区和树外星海误判为树点击。
+      const onTree = localX > 0.30 && localX < 0.70 && localY01 > 0.12 && localY01 < 0.79;
+      if (onTree) triggerTreeAwakening();
+      else if (localY01 > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
       if (point) {
         const radius = Math.hypot(point[0], point[1]);
@@ -2714,6 +2753,7 @@ window.ready = false;
         tap.time = lastT;
         tap.active = 1;
         nextTapSlot = (nextTapSlot + 1) % 3;
+      }
       }
     }
     orbitPointer = null;
