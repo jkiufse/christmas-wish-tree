@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- v53-restore-tree-light-dense-bright-snow -->
+<!-- v54-mobile-850-larger-snowflakes -->
 </head>
 <body>
 <div id="stage">
@@ -2874,11 +2874,11 @@ window.ready = false;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 高密度细雪：以微小、半透明的雪粒为主，少量近景柔焦雪点拉开空间层次。
-  const count=mobile?1100:1600;
+  const count=mobile?850:1600;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
-    const r=depth<.68?rand(.62,1.45):depth<.93?rand(1.35,2.35):rand(2.2,3.6);
+    const r=depth<.68?rand(.744,1.74):depth<.93?rand(1.62,2.82):rand(2.64,4.32);
     return {x:rand(-24,w+24),y:initial?rand(-h,h):rand(-70,-12),depth,birth:Math.random(),
       r,vy:depth<.68?rand(24,42):depth<.93?rand(38,62):rand(52,78),
       vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(3,12),
