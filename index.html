@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v29 | stage-pointer-orbit -->
+  <!-- BUILD: 2026-12-24-v34 | slow-organic-water-ripple -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -169,13 +169,6 @@
 #personalWishCard .pw-from{font-size:clamp(11px,1.8vw,14px);letter-spacing:.28em;color:rgba(255,224,177,.78);margin-top:15px}
 @media(max-width:700px){#personalWishCard{bottom:clamp(76px,13vh,120px);width:86vw}#personalWishCard .pw-message{font-size:clamp(15px,4vw,19px);line-height:1.9}}
 
-/* 轻触星光：点按时在触点绽放一圈细金色星芒 */
-#touchSpark{position:fixed;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none}
-.touch-spark{position:absolute;width:8px;height:8px;border:1px solid rgba(255,232,184,.95);border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;animation:sparkBloom 1.25s ease-out forwards;box-shadow:0 0 14px rgba(255,218,135,.8),inset 0 0 8px rgba(255,255,255,.8)}
-.touch-spark:before,.touch-spark:after{content:"";position:absolute;left:50%;top:50%;background:linear-gradient(90deg,transparent,rgba(255,239,199,.95),transparent);transform:translate(-50%,-50%);border-radius:100%}
-.touch-spark:before{width:58px;height:1px}
-.touch-spark:after{width:1px;height:58px;background:linear-gradient(180deg,transparent,rgba(255,239,199,.95),transparent)}
-@keyframes sparkBloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:1}75%{opacity:.72}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
 #interactionHint{position:fixed;z-index:16;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.22em;color:rgba(255,231,190,.55);text-shadow:0 1px 10px #000;pointer-events:none;white-space:nowrap;opacity:0;animation:hintFade 5s ease 3s forwards}
 @keyframes hintFade{0%{opacity:0}20%{opacity:.9}75%{opacity:.7}100%{opacity:0}}
 
@@ -196,7 +189,7 @@
   <div class="tag-bottom" id="elTag">CRYSTAL GOLD · 3D PARTICLE EDITION</div>
 </div>
 </div>
-<div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
+<div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
 <audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" preload="auto" playsinline webkit-playsinline></audio>
 <button id="hint">🔊 点击开启声音</button>
 <div id="boot">
@@ -765,23 +758,24 @@ window.ready = false;
 
         pos.y = floorY + swell + totalRing * 0.16;
 
-        // 点击后让整片星海形成真实的起伏波面，而不是只显示一条发光圆环。
+        // 轻触后，星海像平静水面一样缓缓起波：先柔和显现，再低速向外扩散。
         float touchAge = uTime - uTouchRipple.z;
-        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 3.8) {
+        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 5.8) {
           vec2 fromTouch = pos.xz - uTouchRipple.xy;
           float touchDist = length(fromTouch);
           vec2 touchDir = fromTouch / max(touchDist, 0.001);
-          float touchFront = touchAge * 3.15;
+          float reveal = smoothstep(0.05, 0.85, touchAge);
+          float touchFront = touchAge * 1.42;
           float ringDelta = touchDist - touchFront;
-          // 宽幅波峰与波谷一起传播，带动星海粒子上下、径向运动。
-          float waveEnvelope = exp(-touchAge * 0.48) * exp(-abs(ringDelta) * 0.42);
-          float surfaceWave = sin(ringDelta * 3.9) * waveEnvelope;
-          float fineWave = sin(ringDelta * 7.2 - 0.8) * exp(-abs(ringDelta) * 0.78) * exp(-touchAge * 0.62);
-          float crestLight = exp(-ringDelta * ringDelta * 1.65) * exp(-touchAge * 0.52);
-          pos.y += surfaceWave * 0.28 + fineWave * 0.07 + crestLight * 0.045;
-          pos.xz += touchDir * (cos(ringDelta * 3.9) * waveEnvelope * 0.055);
-          col += vec3(0.22, 0.42, 0.62) * (max(0.0, surfaceWave) * 0.34 + crestLight * 0.36);
-          sz *= 1.0 + max(0.0, surfaceWave) * 0.28 + crestLight * 0.18;
+          // 宽而柔的波包，多个低频起伏连成水面，不做锐利发光圆环。
+          float spread = exp(-abs(ringDelta) * 0.52);
+          float decay = exp(-touchAge * 0.34) * reveal;
+          float surfaceWave = sin(ringDelta * 2.65) * spread * decay;
+          float secondaryWave = sin(ringDelta * 4.15 - 0.55) * exp(-abs(ringDelta) * 0.82) * decay;
+          pos.y += surfaceWave * 0.135 + secondaryWave * 0.032;
+          pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.022);
+          col += vec3(0.12, 0.24, 0.34) * max(0.0, surfaceWave) * 0.20;
+          sz *= 1.0 + max(0.0, surfaceWave) * 0.075;
         }
 
         // Preserve vivid sapphire-blue & molten-gold swirls + ice-blue/gold dual-tone beat ripples + trunk contrast!
@@ -2560,16 +2554,6 @@ window.ready = false;
     window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * Math.exp(ev.deltaY * 0.001), 0.62, 1.8);
   }, { passive: false });
 
-  // 触屏/鼠标轻点会出现一枚短暂星芒，不影响主画布的绘制与拖动。
-  const sparkLayer = document.getElementById('touchSpark');
-  let lastSparkAt = 0;
-  document.addEventListener('pointerdown', (ev) => {
-    if (!sparkLayer || ev.target.closest('#hint')) return;
-    const now = performance.now(); if (now - lastSparkAt < 180) return; lastSparkAt = now;
-    const s = document.createElement('i'); s.className = 'touch-spark';
-    s.style.left = ev.clientX + 'px'; s.style.top = ev.clientY + 'px';
-    sparkLayer.appendChild(s); s.addEventListener('animationend', () => s.remove(), {once:true});
-  }, {passive:true});
     if (hintEl) hintEl.addEventListener('click', (e) => { e.stopPropagation(); unmute(); });
     document.addEventListener('pointerdown', () => { if (!soundOn) unmute(); }, { passive: true });
     document.addEventListener('touchstart', () => { if (!soundOn) unmute(); }, { passive: true });
