@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- v55-mobile-snow-performance-higher-shake-threshold -->
+<!-- v56-mobile-batched-snow-low-cost-canvas -->
 </head>
 <body>
 <div id="stage">
@@ -2874,7 +2874,7 @@ window.ready = false;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 高密度细雪：以微小、半透明的雪粒为主，少量近景柔焦雪点拉开空间层次。
-  const count=mobile?420:1600;
+  const count=mobile?240:1600;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
@@ -2887,46 +2887,34 @@ window.ready = false;
       blur:depth>.93?rand(.35,.85):depth>.68?rand(.08,.28):0};
   }
   function resize(){
-    dpr=Math.min(window.devicePixelRatio||1,1.5);w=window.innerWidth;h=window.innerHeight;
+    dpr=mobile?1:Math.min(window.devicePixelRatio||1,1.5);w=window.innerWidth;h=window.innerHeight;
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
     flakes=Array.from({length:count},()=>makeFlake(true));
   }
-  function drawFlake(f,a){
-    const radius=f.r*(.82+.18*snowLevel);
-    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=a;
-    // 大部分是细小雪粒；少量近景雪晶呈六向分枝，形态克制、不做夸张卡通雪花。
-    if(f.crystal){
-      const arm=radius*1.45;
-      ctx.strokeStyle='rgba(255,255,255,1)';
-      ctx.lineWidth=Math.max(.38,radius*.22);
-      ctx.lineCap='round';
-      for(let k=0;k<6;k++){
-        ctx.save();ctx.rotate(k*Math.PI/3);
-        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-arm);
-        ctx.moveTo(0,-arm*.48);ctx.lineTo(-arm*.28,-arm*.72);
-        ctx.moveTo(0,-arm*.48);ctx.lineTo(arm*.28,-arm*.72);
-        ctx.stroke();ctx.restore();
-      }
-      ctx.fillStyle='rgba(255,255,255,1)';
-      ctx.beginPath();ctx.arc(0,0,Math.max(.35,radius*.22),0,Math.PI*2);ctx.fill();
-    }else if(f.blur>.3){
-      const glow=radius*2.25;
-      const g=ctx.createRadialGradient(0,0,0,0,0,glow);
-      g.addColorStop(0,'rgba(255,255,255,1)');
-      g.addColorStop(.22,'rgba(245,250,255,.78)');
-      g.addColorStop(.58,'rgba(224,238,255,.24)');
-      g.addColorStop(1,'rgba(220,232,255,0)');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,glow,0,Math.PI*2);ctx.fill();
-    }else{
-      ctx.fillStyle='rgba(255,255,255,1)';
-      ctx.beginPath();ctx.arc(0,0,Math.max(radius,.7),0,Math.PI*2);ctx.fill();
-      if(radius>1.5){
-        ctx.globalAlpha=a*.42;ctx.fillStyle='rgba(255,255,255,1)';
-        ctx.beginPath();ctx.arc(-radius*.2,-radius*.22,radius*.28,0,Math.PI*2);ctx.fill();
-      }
+  // 轻量批处理：不再为每片雪执行 save/restore、旋转、渐变和滤镜。
+  function drawSnowBatches(ts){
+    const paths=[[],[],[]];
+    for(const f of flakes){
+      f.phase+=frameDt*1.35;f.rot+=f.spin*frameDt;
+      f.y+=f.vy*frameDt*(.55+.45*snowLevel);
+      f.x+=(f.vx+wind*f.depth+Math.sin(f.phase+f.y*.009)*f.sway)*frameDt;
+      if(f.y>h+14)Object.assign(f,makeFlake(false));
+      if(f.x<-26)f.x=w+18;if(f.x>w+26)f.x=-18;
+      if(f.birth>snowLevel)continue;
+      const shimmer=.91+.09*Math.sin(ts*.0012+f.phase);
+      const alpha=f.alpha*shimmer*snowLevel;
+      const bucket=alpha<.55?0:alpha<.82?1:2;
+      paths[bucket].push([f.x,f.y,Math.max(.65,f.r*(.82+.18*snowLevel))]);
     }
-    ctx.restore();
+    const opacities=[.48,.70,.94];
+    for(let b=0;b<3;b++){
+      if(!paths[b].length)continue;
+      ctx.beginPath();
+      for(const p of paths[b]){ctx.moveTo(p[0]+p[2],p[1]);ctx.arc(p[0],p[1],p[2],0,Math.PI*2);}
+      ctx.globalAlpha=opacities[b];ctx.fillStyle='#fff';ctx.fill();
+    }
+    ctx.globalAlpha=1;
   }
   const snowButton=document.getElementById('snowOff');
   function beginSnow(){
@@ -2948,27 +2936,19 @@ window.ready = false;
   if(snowButton)snowButton.addEventListener('click',()=>{
     if(fadeSnow)return;fadeSnow=true;snowButton.disabled=true;snowButton.textContent='正在收起雪花…';
   });
+  let frameDt=.04;
   function frame(ts){
     if(!snowStarted){raf=0;return;}
     raf=requestAnimationFrame(frame);
-    if(ts-last<(mobile?30:20))return;
-    const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
+    if(ts-last<(mobile?42:20))return;
+    frameDt=Math.min((ts-last)/1000,.06)||.04;last=ts;windClock+=frameDt;
     if(fadeSnow){
       snowLevel=Math.max(0,snowLevel-dt/5.2);
       if(snowLevel<=0){ctx.clearRect(0,0,w,h);canvas.style.display='none';if(snowButton)snowButton.textContent='飘雪已关闭';cancelAnimationFrame(raf);raf=0;return;}
     }else snowLevel=Math.min(1,snowLevel+dt/2.8);
     if(windClock>2.8){windClock=0;windTarget=rand(-22,22);}
-    wind+=(windTarget-wind)*Math.min(1,dt*.20);ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
-    for(const f of flakes){
-      f.phase+=dt*1.35;f.rot+=f.spin*dt;f.y+=f.vy*dt*(.55+.45*snowLevel);
-      f.x+=(f.vx+wind*f.depth+Math.sin(f.phase+f.y*.009)*f.sway)*dt;
-      if(f.y>h+14)Object.assign(f,makeFlake(false));
-      if(f.x<-26)f.x=w+18;if(f.x>w+26)f.x=-18;
-      if(f.birth>snowLevel)continue;
-      const shimmer=.91+.09*Math.sin(ts*.0012+f.phase);ctx.filter=f.blur?'blur('+f.blur+'px)':'none';
-      drawFlake(f,f.alpha*shimmer*snowLevel);
-    }
-    ctx.filter='none';ctx.globalCompositeOperation='source-over';
+    wind+=(windTarget-wind)*Math.min(1,frameDt*.20);ctx.clearRect(0,0,w,h);
+    drawSnowBatches(ts);
   }
   resize();
   // 雪不再按时间自动启动；手机摇晃或快速划动树木时才开始。
