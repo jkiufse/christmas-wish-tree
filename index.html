@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v64 | snow-toggle-visible-only-while-active -->
+  <!-- BUILD: 2026-12-25-v65 | crown-star-spherical-radial-halo -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1731,11 +1731,14 @@ window.ready = false;
   pushP(0, topY, 0, 1.0, 0.99, 0.96, 1.72, 5.0, 0.99);
   pushP(0, topY, 0, 1.0, 0.82, 0.34, 0.98, 5.0, 0.99);
   pushP(0, topY, 0, 0.56, 0.90, 1.00, 0.58, 5.0, 0.99);
+  // A true spherical pearl halo around the crown star (not a flat disc or cylindrical sleeve).
   for (let i = 0; i < 640; i++) {
-    const a = (i / 640) * Math.PI * 2;
+    const y = 1.0 - 2.0 * (i + 0.5) / 640;
+    const rr = Math.sqrt(Math.max(0.0, 1.0 - y * y));
+    const a = i * 2.39996323;
     const rad = 0.32 + (rng() - 0.5) * 0.024;
     const isIce = i % 6 === 0;
-    pushP(Math.cos(a)*rad, topY + Math.sin(a)*rad, (rng()-0.5)*0.04,
+    pushP(Math.cos(a)*rr*rad, topY + y*rad, Math.sin(a)*rr*rad,
       isIce ? 0.62 : 1.00, isIce ? 0.92 : 0.96, isIce ? 1.00 : 0.90,
       0.025 + rng()*0.024, 5.0, 0.98);
   }
@@ -1758,8 +1761,13 @@ window.ready = false;
         else if (cp < 0.32) { cr = 1.00; cg = 0.95; cb = 0.86; }
         else { cr = 1.00; cg = 0.79; cb = 0.26; }
       }
-      pushP(Math.cos(a)*rad, topY + (rng()-0.5)*0.026, Math.sin(a)*rad,
-        cr, cg, cb,
+      // Three intersecting orbital planes create a compact 3D star halo instead of a cylindrical stack.
+      const ca=Math.cos(a)*rad, sa=Math.sin(a)*rad, jitter=(rng()-0.5)*0.026;
+      let hx, hy, hz;
+      if (ring === 0) { hx=ca; hy=jitter; hz=sa; }       // equatorial
+      else if (ring === 1) { hx=ca; hy=sa; hz=jitter; }  // vertical
+      else { hx=jitter; hy=ca; hz=sa; }                  // cross-vertical
+      pushP(hx, topY + hy, hz, cr, cg, cb,
         isJewel ? (0.046 + rng()*0.026) : (0.025 + rng()*0.025), 5.0, (ring + 0.25) / 3.0);
     }
   }
