@@ -511,6 +511,27 @@ window.ready = false;
       vec3 stars = starLayer(starUV, 21.0, 0.011, 1.7, mwStarDensity) * 0.72;
       col += stars * skyMask * (0.45 + 0.55 * uEnergy);
 
+      // Elegant shooting stars: brief champagne-white streaks crossing the deep sky.
+      // Two independent, staggered paths keep the effect occasional rather than busy.
+      vec3 meteorGlow = vec3(0.0);
+      for (int mi = 0; mi < 2; mi++) {
+        float offset = mi == 0 ? 0.0 : 4.6;
+        float cycle = mod(uTime + offset, 9.2);
+        float active = smoothstep(0.0, 0.16, cycle) * (1.0 - smoothstep(1.05, 1.42, cycle));
+        float travel = clamp(cycle / 1.22, 0.0, 1.0);
+        vec2 head = vec2(-0.12 + travel * 1.34, 0.91 - travel * 0.66);
+        vec2 dir = normalize(vec2(1.0, -0.49));
+        vec2 delta = uv - head;
+        float along = dot(delta, dir);
+        float across = abs(delta.x * dir.y - delta.y * dir.x);
+        float tail = exp(-max(0.0, -along) * 17.0) * (1.0 - smoothstep(-0.92, 0.02, along));
+        float core = exp(-across * across * 2600.0) * tail;
+        float halo = exp(-across * across * 260.0) * tail * 0.22;
+        float headGlow = exp(-dot(delta, delta) * 950.0);
+        meteorGlow += vec3(1.0, 0.83, 0.58) * (core * 1.65 + halo + headGlow * 0.9) * active;
+      }
+      col += meteorGlow * skyMask;
+
       // Subtle blue-gold nebula reflection hint on lower dark obsidian sea
       if (uv.y < 0.24) {
         float refFade = smoothstep(0.0, 0.24, uv.y) * (1.0 - smoothstep(0.18, 0.24, uv.y)) * 0.28;
@@ -2444,7 +2465,7 @@ window.ready = false;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     if (Math.abs(dx) + Math.abs(dy) > 1) orbitMoved = true;
     window.__userOrbit.yaw = clamp(window.__userOrbit.yaw - dx * 0.006, -Math.PI * 2, Math.PI * 2);
-    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.012, -2.2, 2.2);
+    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.020, -4.2, 4.2);
   });
   const endOrbitDrag = (ev) => {
     if (orbitPointer !== ev.pointerId) return;
