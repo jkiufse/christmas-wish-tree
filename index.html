@@ -2743,7 +2743,9 @@ window.ready = false;
       const localX = (ev.clientX - rect.left) / rect.width;
       const localY01 = (ev.clientY - rect.top) / rect.height;
       // 树身的屏幕投影热区：不把天空、标题区和树外星海误判为树点击。
-      const onTree = localX > 0.30 && localX < 0.70 && localY01 > 0.12 && localY01 < 0.79;
+      // 手机端树体会随视角旋转、缩放，固定窄框容易漏掉真实树身点击。
+      // 扩大上半屏中央命中区；屏幕底部仍保留星海涟漪。
+      const onTree = localX > 0.12 && localX < 0.88 && localY01 > 0.04 && localY01 < 0.86;
       if (onTree) triggerTreeAwakening();
       else if (localY01 > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
