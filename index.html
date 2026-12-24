@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v45 | fix-snow-raf-start-and-mobile-pinch-zoom -->
+  <!-- BUILD: 2026-12-25-v46 | add-missing-snow-canvas-and-unify-pointer-pinch -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -205,6 +205,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
   <div class="tag-bottom" id="elTag">CRYSTAL GOLD · 3D PARTICLE EDITION</div>
 </div>
 </div>
+<canvas id="skySnow" aria-hidden="true"></canvas>
 <div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
 <audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" preload="auto" playsinline webkit-playsinline></audio>
 <button id="hint">🔊 点击开启声音</button>
@@ -2611,30 +2612,51 @@ window.ready = false;
   let orbitPointer = null;
   let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
   let orbitDownAt = 0, orbitShakeTriggered = false;
-  // 微信内置浏览器的双指缩放使用 Touch Events 兜底，避免只依赖桌面 wheel。
+  // 统一使用 Pointer Events 管理单指拖动与双指缩放，避免微信里 Pointer/Touch 两套事件互相抢占。
+  const activePointers = new Map();
   let touchPinching = false, pinchLastDistance = 0;
   window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
   let nextTapSlot = 0;
   orbitStage.style.touchAction = 'none';
+  const pointerDistance = () => {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  };
   orbitStage.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('#hint')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    activePointers.set(ev.pointerId, {x:ev.clientX,y:ev.clientY});
+    try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
+    if (activePointers.size >= 2) {
+      touchPinching = true;
+      pinchLastDistance = Math.max(1, pointerDistance());
+      orbitPointer = null;
+      ev.preventDefault();
+      return;
+    }
     orbitPointer = ev.pointerId;
     orbitLastX = orbitDownX = ev.clientX;
     orbitLastY = orbitDownY = ev.clientY;
     orbitDownAt = performance.now();
     orbitDragged = false;
     orbitShakeTriggered = false;
-    try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
     ev.preventDefault();
   }, { passive: false });
   orbitStage.addEventListener('pointermove', (ev) => {
-    if (touchPinching || orbitPointer !== ev.pointerId) return;
+    if (activePointers.has(ev.pointerId)) activePointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if (touchPinching && activePointers.size >= 2) {
+      const distance = Math.max(1, pointerDistance());
+      window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * pinchLastDistance / distance, 0.62, 1.8);
+      pinchLastDistance = distance;
+      ev.preventDefault();
+      return;
+    }
+    if (orbitPointer !== ev.pointerId) return;
     const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     const gestureDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     if (gestureDistance > 9) orbitDragged = true;
-    // 在滑动过程中立即触发，避免微信内置浏览器偶发丢失 pointerup 导致不下雪。
     if (orbitDragged && !orbitShakeTriggered && gestureDistance > 18
         && performance.now() - orbitDownAt < 3500) {
       orbitShakeTriggered = true;
@@ -2650,20 +2672,28 @@ window.ready = false;
     ev.preventDefault();
   }, { passive: false });
   const endOrbitDrag = (ev) => {
+    if (activePointers.has(ev.pointerId)) activePointers.delete(ev.pointerId);
+    if (touchPinching) {
+      if (activePointers.size < 2) {
+        touchPinching = false;
+        pinchLastDistance = 0;
+        orbitPointer = null;
+      }
+      try { orbitStage.releasePointerCapture(ev.pointerId); } catch(e) {}
+      return;
+    }
     if (orbitPointer !== ev.pointerId) return;
     const rect = orbitStage.getBoundingClientRect();
     const localY = (ev.clientY - rect.top) / rect.height;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
-    // A short, gentle swipe is enough to shake the tree; keep ordinary taps unaffected.
-    if (!touchPinching && orbitDragged && !orbitShakeTriggered && swipeDistance > 18 && swipeDuration < 3500) {
-      orbitShakeTriggered = true;
+    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 18 && swipeDuration < 3500) {
       const shakeAmp = clamp(swipeDistance / 105, 1.05, 1.65);
       treeShakeTime = lastT;
       treeShakeAmp = shakeAmp;
       window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:shakeAmp}}));
     }
-    if (!touchPinching && !orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
+    if (!orbitDragged && swipeDistance < 10 && localY > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
       if (point) {
         const radius = Math.hypot(point[0], point[1]);
@@ -2686,34 +2716,6 @@ window.ready = false;
     ev.preventDefault();
     window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * Math.exp(ev.deltaY * 0.001), 0.62, 1.8);
   }, { passive: false });
-  // 双指捏合：两指张开时拉近，收拢时拉远；单指仍用于旋转视角。
-  orbitStage.addEventListener('touchstart', (ev) => {
-    if (ev.touches.length >= 2) {
-      touchPinching = true;
-      const dx = ev.touches[0].clientX - ev.touches[1].clientX;
-      const dy = ev.touches[0].clientY - ev.touches[1].clientY;
-      pinchLastDistance = Math.max(1, Math.hypot(dx, dy));
-      ev.preventDefault();
-    }
-  }, { passive: false });
-  orbitStage.addEventListener('touchmove', (ev) => {
-    if (ev.touches.length < 2 || !touchPinching) return;
-    const dx = ev.touches[0].clientX - ev.touches[1].clientX;
-    const dy = ev.touches[0].clientY - ev.touches[1].clientY;
-    const distance = Math.max(1, Math.hypot(dx, dy));
-    window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * pinchLastDistance / distance, 0.62, 1.8);
-    pinchLastDistance = distance;
-    ev.preventDefault();
-  }, { passive: false });
-  const endPinch = (ev) => {
-    if (ev.touches.length < 2) {
-      touchPinching = false;
-      pinchLastDistance = 0;
-    }
-  };
-  orbitStage.addEventListener('touchend', endPinch, { passive: true });
-  orbitStage.addEventListener('touchcancel', endPinch, { passive: true });
-
   // 触屏/鼠标轻点会出现一枚短暂星芒，不影响主画布的绘制与拖动。
   const sparkLayer = document.getElementById('touchSpark');
   let lastSparkAt = 0;
