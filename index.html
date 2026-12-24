@@ -2051,10 +2051,17 @@ window.ready = false;
     // 待机时以舒缓速度持续环绕，让树体与地面的星河产生整体旋转视差。
     angle += idleOrbitTime * 0.85 + userOrbit.yaw;
     radius *= userOrbit.zoom;
+    // 将用户俯仰角作为真正的球面轨道角度处理，而不是简单抬高/压低相机。
+    // 水平角不设边界，可连续绕树旋转任意圈；俯仰接近极点但避免相机翻转奇异。
+    const baseVertical = camY + shakeY - lookY;
+    const orbitDistance = Math.hypot(radius, baseVertical);
+    const baseElevation = Math.atan2(baseVertical, Math.max(0.001, radius));
+    const elevation = clamp(baseElevation + userOrbit.pitch, -1.42, 1.42);
+    const horizontalRadius = orbitDistance * Math.cos(elevation);
     const eye = [
-      Math.sin(angle) * radius + lookX + shakeX,
-      Math.max(floorY + 0.30, camY + shakeY + userOrbit.pitch),
-      Math.cos(angle) * radius
+      Math.sin(angle) * horizontalRadius + lookX + shakeX,
+      lookY + Math.sin(elevation) * orbitDistance,
+      Math.cos(angle) * horizontalRadius
     ];
     const center = [lookX, lookY, lookZ];
     const up = [Math.sin(bank), Math.cos(bank), 0];
@@ -2466,7 +2473,7 @@ window.ready = false;
 
   if (!CAPTURE && !FROZEN) {
 
-  // 鼠标 / 触屏拖动调整机位；滚轮或双指捏合以外的滚轮手势控制远近。
+  // 鼠标 / 触屏拖动：水平可连续 360° 环绕，上下调整俯仰；滚轮控制远近。
   window.__userOrbit = { yaw: 0, pitch: 0, zoom: 1 };
   const orbitCanvas = document.getElementById('gl');
   let orbitPointer = null;
@@ -2484,8 +2491,9 @@ window.ready = false;
     const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     if (Math.abs(dx) + Math.abs(dy) > 1) orbitMoved = true;
-    window.__userOrbit.yaw = clamp(window.__userOrbit.yaw - dx * 0.006, -Math.PI * 2, Math.PI * 2);
-    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.020, -4.2, 4.2);
+    // 水平 360° 无限连续旋转；上下拖动控制球面俯仰。
+    window.__userOrbit.yaw -= dx * 0.008;
+    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.008, -1.42, 1.42);
   });
   const endOrbitDrag = (ev) => {
     if (orbitPointer !== ev.pointerId) return;
