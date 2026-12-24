@@ -2943,9 +2943,9 @@ window.ready = false;
     if(ts-last<(mobile?42:20))return;
     frameDt=Math.min((ts-last)/1000,.06)||.04;last=ts;windClock+=frameDt;
     if(fadeSnow){
-      snowLevel=Math.max(0,snowLevel-dt/5.2);
+      snowLevel=Math.max(0,snowLevel-frameDt/5.2);
       if(snowLevel<=0){ctx.clearRect(0,0,w,h);canvas.style.display='none';if(snowButton)snowButton.textContent='飘雪已关闭';cancelAnimationFrame(raf);raf=0;return;}
-    }else snowLevel=Math.min(1,snowLevel+dt/2.8);
+    }else snowLevel=Math.min(1,snowLevel+frameDt/2.8);
     if(windClock>2.8){windClock=0;windTarget=rand(-22,22);}
     wind+=(windTarget-wind)*Math.min(1,frameDt*.20);ctx.clearRect(0,0,w,h);
     drawSnowBatches(ts);
