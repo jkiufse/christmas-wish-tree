@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v40 | match-native-starsea-swell -->
+  <!-- BUILD: 2026-12-24-v41 | restore-idle-touch-ripple -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -752,10 +752,11 @@ window.ready = false;
         if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
           vec2 touchOffset = pos.xz - uTouchRipple.xy;
           float touchDist = length(touchOffset);
-          float touchFade = exp(-touchAge * 0.42) * exp(-touchDist * 0.105) * smoothstep(0.04, 0.42, touchAge);
-          float touchSwell = sin(touchDist * 2.1 - touchAge * 2.9) * 0.095
-                           + cos(touchDist * 3.8 + touchOffset.x * 0.6 - touchAge * 2.1) * 0.042;
-          swell += touchSwell * touchFade * 0.82;
+          // 快速显现：轻触后立即扰动原有海面波形，随后自然衰减。
+          float touchFade = exp(-touchAge * 0.62) * exp(-touchDist * 0.075) * smoothstep(0.0, 0.16, touchAge);
+          float touchSwell = sin(touchDist * 2.1 - touchAge * 3.2) * 0.095
+                           + cos(touchDist * 3.8 + touchOffset.x * 0.6 - touchAge * 2.4) * 0.042;
+          swell += touchSwell * touchFade * 1.35;
         }
 
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
@@ -2534,7 +2535,8 @@ window.ready = false;
     const rect=orbitStage.getBoundingClientRect(),localY=(ev.clientY-rect.top)/rect.height;
     if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10&&localY>0.48){
       const p=screenToStarSea(ev.clientX,ev.clientY);
-      window.__touchRipple.set([p[0],p[1],lastT,1]);
+      // idle 待机时间轴较慢，预留少量时间让波浪从触碰瞬间就可见。
+      window.__touchRipple.set([p[0],p[1],lastT - 0.12,1]);
     }
     orbitPointer=null;
     try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
