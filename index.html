@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v44 | fix-scope-trigger-and-all-tree-decor-sway -->
+  <!-- BUILD: 2026-12-25-v45 | fix-snow-raf-start-and-mobile-pinch-zoom -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -2611,6 +2611,8 @@ window.ready = false;
   let orbitPointer = null;
   let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
   let orbitDownAt = 0, orbitShakeTriggered = false;
+  // 微信内置浏览器的双指缩放使用 Touch Events 兜底，避免只依赖桌面 wheel。
+  let touchPinching = false, pinchLastDistance = 0;
   window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
   let nextTapSlot = 0;
   orbitStage.style.touchAction = 'none';
@@ -2627,7 +2629,7 @@ window.ready = false;
     ev.preventDefault();
   }, { passive: false });
   orbitStage.addEventListener('pointermove', (ev) => {
-    if (orbitPointer !== ev.pointerId) return;
+    if (touchPinching || orbitPointer !== ev.pointerId) return;
     const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
     orbitLastX = ev.clientX; orbitLastY = ev.clientY;
     const gestureDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
@@ -2654,14 +2656,14 @@ window.ready = false;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
     // A short, gentle swipe is enough to shake the tree; keep ordinary taps unaffected.
-    if (orbitDragged && !orbitShakeTriggered && swipeDistance > 18 && swipeDuration < 3500) {
+    if (!touchPinching && orbitDragged && !orbitShakeTriggered && swipeDistance > 18 && swipeDuration < 3500) {
       orbitShakeTriggered = true;
       const shakeAmp = clamp(swipeDistance / 105, 1.05, 1.65);
       treeShakeTime = lastT;
       treeShakeAmp = shakeAmp;
       window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:shakeAmp}}));
     }
-    if (!orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
+    if (!touchPinching && !orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
       if (point) {
         const radius = Math.hypot(point[0], point[1]);
@@ -2684,6 +2686,33 @@ window.ready = false;
     ev.preventDefault();
     window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * Math.exp(ev.deltaY * 0.001), 0.62, 1.8);
   }, { passive: false });
+  // 双指捏合：两指张开时拉近，收拢时拉远；单指仍用于旋转视角。
+  orbitStage.addEventListener('touchstart', (ev) => {
+    if (ev.touches.length >= 2) {
+      touchPinching = true;
+      const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+      const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+      pinchLastDistance = Math.max(1, Math.hypot(dx, dy));
+      ev.preventDefault();
+    }
+  }, { passive: false });
+  orbitStage.addEventListener('touchmove', (ev) => {
+    if (ev.touches.length < 2 || !touchPinching) return;
+    const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+    const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+    const distance = Math.max(1, Math.hypot(dx, dy));
+    window.__userOrbit.zoom = clamp(window.__userOrbit.zoom * pinchLastDistance / distance, 0.62, 1.8);
+    pinchLastDistance = distance;
+    ev.preventDefault();
+  }, { passive: false });
+  const endPinch = (ev) => {
+    if (ev.touches.length < 2) {
+      touchPinching = false;
+      pinchLastDistance = 0;
+    }
+  };
+  orbitStage.addEventListener('touchend', endPinch, { passive: true });
+  orbitStage.addEventListener('touchcancel', endPinch, { passive: true });
 
   // 触屏/鼠标轻点会出现一枚短暂星芒，不影响主画布的绘制与拖动。
   const sparkLayer = document.getElementById('touchSpark');
@@ -2876,7 +2905,9 @@ window.ready = false;
     canvas.style.display='block';
     if(snowButton){snowButton.disabled=false;snowButton.textContent='关闭飘雪';}
     document.body.classList.add('snow-ready');
-    last=0;if(!document.hidden&&!raf)raf=requestAnimationFrame(frame);
+    last=0;
+    // raf 必须只代表一条正在运行的动画链；页面初始化时不预先占位。
+    if(!document.hidden&&!raf)raf=requestAnimationFrame(frame);
   }
   function triggerTreeShake(amp){
     window.dispatchEvent(new CustomEvent('tree-shake',{detail:{amp:amp||1.6}}));
@@ -2887,7 +2918,7 @@ window.ready = false;
     if(fadeSnow)return;fadeSnow=true;snowButton.disabled=true;snowButton.textContent='正在收起雪花…';
   });
   function frame(ts){
-    if(!snowStarted)return;
+    if(!snowStarted){raf=0;return;}
     raf=requestAnimationFrame(frame);
     if(ts-last<20)return;
     const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
@@ -2915,7 +2946,8 @@ window.ready = false;
     if(document.hidden){cancelAnimationFrame(raf);raf=0}
     else if(snowStarted&&!fadeSnow&&!raf){last=0;raf=requestAnimationFrame(frame)}
   });
-  raf=requestAnimationFrame(frame);
+  // 不在初始化时启动空转 RAF；首次收到 tree-shake 事件后由 beginSnow 启动。
+  raf=0;
 })();
 </script>
 
