@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v38 | unify-ripple-scope -->
+  <!-- BUILD: 2026-12-24-v39 | stronger-starsea-ripple -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -781,10 +781,11 @@ window.ready = false;
           float decay = exp(-touchAge * 0.40) * reveal;
           float surfaceWave = sin(ringDelta * 2.65) * spread * decay;
           float secondaryWave = sin(ringDelta * 4.15 - 0.55) * exp(-abs(ringDelta) * 0.82) * decay;
-          pos.y += surfaceWave * 0.135 + secondaryWave * 0.032;
-          pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.022);
-          col += vec3(0.16, 0.31, 0.43) * max(0.0, surfaceWave) * 0.42;
-          sz *= 1.0 + max(0.0, surfaceWave) * 0.075;
+          // 提高垂直起伏和次级波，让整片星海的波峰、波谷更容易被看见。
+          pos.y += surfaceWave * 0.205 + secondaryWave * 0.052;
+          pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.034);
+          col += vec3(0.18, 0.34, 0.48) * max(0.0, surfaceWave) * 0.58;
+          sz *= 1.0 + max(0.0, surfaceWave) * 0.12;
         }
         alpha = vis * (0.78 + 0.22 * sin(uTime * 3.4 + phase * 58.0));
         sz *= (1.14 + innerCarpet * 0.16 + crest * 0.24 + totalRing * 0.58);
