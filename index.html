@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v66 | solid-gold-3d-hexagonal-prism-crown -->
+  <!-- BUILD: 2026-12-25-v67 | solid-gold-3d-six-point-star-crown -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -886,7 +886,11 @@ window.ready = false;
           vAlpha = 0.0; vCol = vec3(0.0); vKind = 5.0; return;
         }
         vec3 rel = pos - vec3(0.0, topY, 0.0);
-        if (isCore < 0.5 && isPrism < 0.5) {
+        if (isPrism > 0.5) {
+          // One coherent, slow 3D turn for the entire extruded six-point star.
+          rel.xz = rot2(rel.xz, uTime * 0.34);
+          rel.xy = rot2(rel.xy, 0.16);
+        } else if (isCore < 0.5) {
           float ringIdx = floor(aux * 3.0);
           float spin = uTime * (1.45 + ringIdx * 0.60) * (ringIdx == 1.0 ? -1.0 : 1.0);
           rel.xz = rot2(rel.xz, spin);
@@ -1733,48 +1737,59 @@ window.ready = false;
   pushP(0, topY, 0, 1.0, 0.99, 0.96, 1.72, 5.0, 0.99);
   pushP(0, topY, 0, 1.0, 0.82, 0.34, 0.98, 5.0, 0.99);
   pushP(0, topY, 0, 0.56, 0.90, 1.00, 0.58, 5.0, 0.99);
-  // A true 3D golden hexagonal prism cage around the crown star: top, bottom and six vertical edges.
-  // Every edge is sampled in 3D and stays in its own plane; the camera reveals its depth naturally.
-  const crownHexRadius = 0.76;
-  const crownHexHalfHeight = 0.34;
-  const crownHexVertices = [];
-  for (let k = 0; k < 6; k++) {
-    const angle = (k / 6) * Math.PI * 2 + Math.PI / 6;
-    crownHexVertices.push([Math.cos(angle) * crownHexRadius, Math.sin(angle) * crownHexRadius]);
+  // A true volumetric SIX-POINTED STAR: two interlocking triangular points in a thick, faceted gold body.
+  // The front and back star outlines are joined by depth rails, so this is a 3D star, not a hexagonal tube.
+  const crownStarOuter = 0.86;
+  const crownStarInner = 0.39;
+  const crownStarDepth = 0.19;
+  const crownStarOutline = [];
+  for (let k = 0; k < 12; k++) {
+    const angle = Math.PI / 2 + k * Math.PI / 6;
+    const radius = (k % 2 === 0) ? crownStarOuter : crownStarInner;
+    crownStarOutline.push([Math.cos(angle) * radius, Math.sin(angle) * radius]);
   }
-  const crownGold = [1.00, 0.78, 0.30];
-  const crownGoldLight = [1.00, 0.94, 0.68];
-  // Top and bottom hexagonal rims.
-  for (let level = -1; level <= 1; level += 2) {
-    for (let edge = 0; edge < 6; edge++) {
-      const a = crownHexVertices[edge], b = crownHexVertices[(edge + 1) % 6];
-      for (let j = 0; j < 112; j++) {
-        const t = j / 112;
+  const starGold = [1.00, 0.75, 0.20];
+  const starGoldBright = [1.00, 0.96, 0.70];
+  // Trace the six-point silhouette on both front and back faces.
+  for (let side = -1; side <= 1; side += 2) {
+    for (let edge = 0; edge < 12; edge++) {
+      const a = crownStarOutline[edge], b = crownStarOutline[(edge + 1) % 12];
+      for (let j = 0; j < 64; j++) {
+        const t = j / 64;
         const x = a[0] + (b[0] - a[0]) * t;
-        const z = a[1] + (b[1] - a[1]) * t;
-        const light = (j % 14 === 0);
-        pushP(x, topY + level * crownHexHalfHeight, z,
-          light ? crownGoldLight[0] : crownGold[0],
-          light ? crownGoldLight[1] : crownGold[1],
-          light ? crownGoldLight[2] : crownGold[2],
-          light ? 0.060 + rng() * 0.026 : 0.030 + rng() * 0.018, 5.0, 0.97);
+        const y = a[1] + (b[1] - a[1]) * t;
+        const glint = (j % 12 === 0);
+        pushP(x, topY + y, side * crownStarDepth,
+          glint ? starGoldBright[0] : starGold[0],
+          glint ? starGoldBright[1] : starGold[1],
+          glint ? starGoldBright[2] : starGold[2],
+          glint ? 0.068 + rng() * 0.025 : 0.034 + rng() * 0.018, 5.0, 0.97);
       }
     }
   }
-  // Six upright corner rails make the prism unmistakably three-dimensional.
-  for (let corner = 0; corner < 6; corner++) {
-    const v = crownHexVertices[corner];
-    for (let j = 0; j < 128; j++) {
-      const t = j / 127;
-      const glint = (j % 16 === 0);
-      pushP(v[0], topY - crownHexHalfHeight + 2 * crownHexHalfHeight * t, v[1],
-        1.00, glint ? 0.96 : 0.80, glint ? 0.72 : 0.34,
-        glint ? 0.070 + rng() * 0.030 : 0.034 + rng() * 0.020, 5.0, 0.97);
+  // Twelve depth rails connect matching points on the front and rear faces.
+  for (let k = 0; k < 12; k++) {
+    const p = crownStarOutline[k];
+    for (let j = 0; j < 28; j++) {
+      const t = j / 27;
+      const front = -crownStarDepth + 2 * crownStarDepth * t;
+      const glint = (j % 7 === 0);
+      pushP(p[0], topY + p[1], front,
+        1.00, glint ? 0.96 : 0.78, glint ? 0.68 : 0.28,
+        glint ? 0.074 + rng() * 0.025 : 0.036 + rng() * 0.018, 5.0, 0.97);
     }
-    // Bright faceted gold nodes at all twelve prism corners.
-    for (let level = -1; level <= 1; level += 2) {
-      pushP(v[0], topY + level * crownHexHalfHeight, v[1],
-        1.00, 0.96, 0.72, 0.105, 5.0, 0.97);
+  }
+  // Faceted triangular ribs run from the center to each tip and valley on both faces.
+  for (let side = -1; side <= 1; side += 2) {
+    for (let k = 0; k < 12; k++) {
+      const p = crownStarOutline[k];
+      for (let j = 0; j < 30; j++) {
+        const t = j / 30;
+        const glint = (j % 10 === 0);
+        pushP(p[0] * t, topY + p[1] * t, side * crownStarDepth,
+          1.00, glint ? 0.91 : 0.72, glint ? 0.56 : 0.20,
+          glint ? 0.060 + rng() * 0.022 : 0.027 + rng() * 0.016, 5.0, 0.97);
+      }
     }
   }
 
