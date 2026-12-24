@@ -77,12 +77,51 @@ for(let k=0;k<9;k++){const a=k*Math.PI*2/9;const pts=[new THREE.Vector3(0,.35,0)
 for(let b=0;b<11;b++){const y=1.45+b*.48,a=b*2.399,r=.38+(b*.12);const limb=new THREE.Mesh(new THREE.CylinderGeometry(.018,.075,.85,7),trunkMat);limb.position.set(Math.cos(a)*r*.55,y,Math.sin(a)*r*.55);limb.rotation.z=Math.cos(a)*.95;limb.rotation.x=Math.sin(a)*.95;treeGroup.add(limb);}
 const COUNT=26000,home=new Float32Array(COUNT*3),burst=new Float32Array(COUNT*3),pNow=new Float32Array(COUNT*3),rgb=new Float32Array(COUNT*3),seed=new Float32Array(COUNT);
 const colors=[0xe8f4f1,0xc5e4e4,0xf8e8ca,0x9fc6c8,0xffffff,0xd6dff0];
-for(let i=0;i<COUNT;i++){const t=Math.pow(Math.random(),.78),y=.22+t*8.3;const silhouette=(1-t)*2.75+.04;const branch=Math.floor(Math.random()*34),phase=branch/34*Math.PI*2;const branchY=.25+(branch%9)*.88;const local=(y-branchY)/1.65;const envelope=Math.max(0,1-Math.abs(local));const branchRadius=Math.max(.03,(1-(branchY/8.7))*2.8)*envelope;const a=phase+local*.85+(Math.random()-.5)*.7;let radius=Math.min(silhouette,branchRadius)*(0.35+Math.random()*.75);if(Math.random()<.48)radius=silhouette*Math.sqrt(Math.random());const twist=t*20*Math.PI+(Math.random()-.5)*1.4;const x=Math.cos(a+twist*.16)*radius,z=Math.sin(a+twist*.16)*radius;home.set([x,y,z],i*3);const flow=(i%17)/17,lane=Math.floor(i/17)%13,angle=flow*Math.PI*2*2.4+lane*.483,radius=.35+flow*3.9+(lane%3)*.18,rise=.35+flow*8.6;burst.set([Math.cos(angle)*radius,rise,Math.sin(angle)*radius],i*3);pNow.set([(Math.random()-.5)*9,Math.random()*10,(Math.random()-.5)*8],i*3);const c=new THREE.Color(colors[Math.floor(Math.random()*colors.length)]);rgb.set([c.r,c.g,c.b],i*3);seed[i]=Math.random();}
+
+// Build a natural, layered fir silhouette: branch fans + fine needle-like particle clusters.
+const branchAnchors=[];
+for(let tier=0;tier<19;tier++){
+ const h=.42+tier*.435, taper=1-h/9.0, arms=7+(tier%4);
+ for(let arm=0;arm<arms;arm++){
+  const a=arm/arms*Math.PI*2+tier*2.17, len=(.48+taper*2.35)*(0.78+Math.random()*.38);
+  const rise=.18+Math.random()*.34, droop=.22+taper*.34;
+  const pts=[];
+  for(let j=0;j<=12;j++){const q=j/12,r=q*len,y=h+q*rise-q*q*droop;pts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r));}
+  branchAnchors.push({curve:new THREE.CatmullRomCurve3(pts),a,h,len});
+ }
+}
+for(let i=0;i<COUNT;i++){
+ let x,y,z;
+ if(Math.random()<.76){
+  const b=branchAnchors[Math.floor(Math.random()*branchAnchors.length)],p=Math.random(),v=b.curve.getPoint(p),a=b.a;
+  const spread=(.025+Math.random()*.16)*(1-p*.35),ang=Math.random()*Math.PI*2;
+  x=v.x+Math.cos(ang)*Math.cos(a)*spread+Math.sin(ang)*Math.sin(a)*spread;
+  z=v.z+Math.cos(ang)*Math.sin(a)*spread-Math.sin(ang)*Math.cos(a)*spread;
+  y=v.y+(Math.random()-.5)*spread*1.5;
+ }else{
+  const t=Math.pow(Math.random(),.82),r=Math.sqrt(Math.random())*((1-t)*2.55+.06),a=Math.random()*Math.PI*2;
+  x=Math.cos(a)*r;y=.3+t*8.25;z=Math.sin(a)*r;
+ }
+ home.set([x,y,z],i*3);
+ const flow=(i%19)/19,lane=Math.floor(i/19)%17,angle=flow*Math.PI*2*2.7+lane*.37,radius=.22+flow*3.45+(lane%4)*.13,rise=.25+flow*8.35;
+ burst.set([Math.cos(angle)*radius,rise,Math.sin(angle)*radius],i*3);
+ pNow.set([(Math.random()-.5)*11,Math.random()*11,(Math.random()-.5)*9],i*3);
+ const c=new THREE.Color(colors[Math.floor(Math.random()*colors.length)]);rgb.set([c.r,c.g,c.b],i*3);seed[i]=Math.random();
+}
 const introStart=pNow.slice();const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pNow,3));pg.setAttribute("color",new THREE.BufferAttribute(rgb,3));const particleMat=new THREE.PointsMaterial({size:.045,vertexColors:true,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});const treeParticles=new THREE.Points(pg,particleMat);treeGroup.add(treeParticles);
 // branching fiber-optic boughs: hundreds of delicate curved luminous filaments
 const branchGroup=new THREE.Group();treeGroup.add(branchGroup);
 const lineMats=[new THREE.LineBasicMaterial({color:0xc5e4e2,transparent:true,opacity:.32}),new THREE.LineBasicMaterial({color:0xf0dfbd,transparent:true,opacity:.22}),new THREE.LineBasicMaterial({color:0x8ebec3,transparent:true,opacity:.24})];
-for(let b=0;b<38;b++){const y0=.38+(b%10)*.78,t=y0/8.8,baseR=(1-t)*2.7;const a=b*2.399;for(let k=0;k<7;k++){const side=(k-3)/3,pts=[];for(let j=0;j<=24;j++){const q=j/24,spread=baseR*(.12+.88*q),x=Math.cos(a+side*.28)*spread+Math.sin(q*5+b)*.045,z=Math.sin(a+side*.28)*spread+Math.cos(q*4+b)*.045,y=y0+q*(.65+baseR*.23)-q*q*(.18+Math.abs(side)*.15);pts.push(new THREE.Vector3(x,y,z));}const curve=new THREE.CatmullRomCurve3(pts);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(36)),lineMats[(b+k)%3]);branchGroup.add(line);}}
+// Dense, irregular fir boughs with secondary twigs; asymmetry keeps the tree organic.
+for(let b=0;b<76;b++){
+ const tier=b%19,h=.42+tier*.435,taper=1-h/9.0,a=b*2.399,len=(.48+taper*2.35)*(0.78+(b%5)*.055);
+ for(let k=0;k<5;k++){
+  const side=(k-2)/2,pts=[];
+  for(let j=0;j<=20;j++){const q=j/20,r=q*len,y=h+q*(.18+(b%4)*.045)-q*q*(.22+taper*.32)+side*q*.055,ang=a+side*.12+Math.sin(q*4+b)*.035;pts.push(new THREE.Vector3(Math.cos(ang)*r,y,Math.sin(ang)*r));}
+  const curve=new THREE.CatmullRomCurve3(pts),line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(42)),lineMats[(b+k)%3]);branchGroup.add(line);
+  if(k===2){for(let twig=0;twig<2;twig++){const q=.35+twig*.28,base=curve.getPoint(q),end=curve.getPoint(Math.min(.98,q+.2));const tip=end.clone().add(new THREE.Vector3(Math.cos(a+side)*.16,.12,Math.sin(a+side)*.16));const twigCurve=new THREE.QuadraticBezierCurve3(base,end,tip);branchGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(twigCurve.getPoints(12)),lineMats[(b+twig)%3]));}}
+ }
+}
 // fine spiral light trail weaving through the boughs
 const spiralPts=[];for(let i=0;i<=1800;i++){const t=i/1800,y=.32+t*8.1,r=(1-t)*2.78+.045,a=t*Math.PI*2*13;spiralPts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r));}
 const spiral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts),1800,.009,5,false),new THREE.MeshBasicMaterial({color:0xd8c69b,transparent:true,opacity:.68}));treeGroup.add(spiral);
