@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v47 | adaptive-exposure-only-on-zoom-out -->
+  <!-- BUILD: 2026-12-25-v48 | tree-highlight-control-only-on-zoom-out -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -606,6 +606,7 @@ window.ready = false;
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
     uniform float uTapRate;
+    uniform float uTreeHighlightScale; // 拉远时只压树体高亮，不改变背景与星海
     uniform float uShakeTime; uniform float uShakeAmp;
     uniform float uTap0X; uniform float uTap0Z; uniform float uTap0Time; uniform float uTap0Active;
     uniform float uTap1X; uniform float uTap1Z; uniform float uTap1Time; uniform float uTap1Active;
@@ -1228,6 +1229,13 @@ window.ready = false;
       vec4 clip = uVP * vec4(pos, 1.0);
       gl_Position = clip;
       float dist = max(clip.w, 0.38);
+      // 只压低树体粒子中已经进入高亮区的部分；中低亮度细节、背景与星海保持原值。
+      float treeKindMask = (kind < 2.5 || (kind > 4.5 && kind < 7.5)
+                         || (kind > 8.5 && kind < 9.5)
+                         || (kind > 10.5 && kind < 12.5)) ? 1.0 : 0.0;
+      float treeLuma = dot(max(col, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
+      float treeHighlight = smoothstep(0.55, 1.75, treeLuma);
+      col *= mix(1.0, uTreeHighlightScale, treeKindMask * treeHighlight);
       vCol = col;
       vKind = kind;
       vAlpha = alpha;
@@ -1369,7 +1377,6 @@ window.ready = false;
     uniform vec2 uInvScene; // (1/SW, 1/SH)
     uniform float uSS;      // 超采样倍率，1.0 时走单次采样
     uniform float uTime;
-    uniform float uDistanceExposure;
     vec3 aces(vec3 x){
       return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
     }
@@ -1401,8 +1408,8 @@ window.ready = false;
       vec3 b2 = texture(uBloom2, uv).rgb;
       vec3 fl = texture(uFlare, uv).rgb;
       vec3 col = hdr + b1 * 0.42 + b2 * 0.30 + fl * vec3(1.14, 0.94, 0.72) * 0.20;
-      // 仅在用户拉远视角时渐进压低整体曝光；默认与拉近状态保持原始亮度。
-      col = aces(col * 1.08 * uDistanceExposure);
+      // 保持全画面原始曝光；远景树体高亮已在粒子着色阶段单独控制。
+      col = aces(col * 1.08);
       col = pow(col, vec3(1.0 / 2.2));
 
       // Gentle luxury vignette preserving deep obsidian corners
@@ -2403,6 +2410,9 @@ window.ready = false;
         gl.uniform1f(U(partProg, 'uTap' + i + 'Active'), tap.active);
       }
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
+      const zoomForTreeHighlights = clamp((window.__userOrbit && window.__userOrbit.zoom) || 1.0, 0.62, 1.8);
+      const treeHighlightScale = 1.0 - 0.42 * smoothstep(1.0, 0.62, zoomForTreeHighlights);
+      gl.uniform1f(U(partProg, 'uTreeHighlightScale'), treeHighlightScale);
       gl.drawArrays(gl.POINTS, 0, count);
     }
 
