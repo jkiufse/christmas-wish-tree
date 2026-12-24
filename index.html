@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v33 | responsive-tree-shake -->
+  <!-- BUILD: 2026-12-25-v34 | cinematic-skyfall-snow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -179,6 +179,10 @@
 #interactionHint{position:fixed;z-index:16;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.22em;color:rgba(255,231,190,.55);text-shadow:0 1px 10px #000;pointer-events:none;white-space:nowrap;opacity:0;animation:hintFade 5s ease 3s forwards}
 @keyframes hintFade{0%{opacity:0}20%{opacity:.9}75%{opacity:.7}100%{opacity:0}}
 
+
+/* 圣夜飘雪：独立轻量 2D 粒子层，不占用 WebGL 树的渲染通道 */
+#skySnow{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:block}
+@media(prefers-reduced-motion:reduce){#skySnow{display:none}}
 </style>
 <!-- pages-redeploy-2026-12-24 -->
 </head>
@@ -2809,5 +2813,59 @@ window.ready = false;
   window.setTimeout(()=>card.classList.add('visible'),Math.round(14500/0.82));
 })();
 </script>
+
+<canvas id="skySnow" aria-hidden="true"></canvas>
+<script>
+(function(){
+  const canvas=document.getElementById('skySnow');
+  if(!canvas||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const ctx=canvas.getContext('2d',{alpha:true});
+  if(!ctx)return;
+  let w=0,h=0,dpr=1,flakes=[],raf=0,last=0;
+  const mobile=matchMedia('(max-width:700px)').matches;
+  const count=mobile?58:105;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  function resize(){
+    dpr=Math.min(window.devicePixelRatio||1,1.5);
+    w=window.innerWidth;h=window.innerHeight;
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    canvas.style.width=w+'px';canvas.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    flakes=Array.from({length:count},()=>({
+      x:rand(0,w),y:rand(-h,h),r:rand(.65,2.15),
+      vy:rand(17,43),vx:rand(-7,7),phase:rand(0,Math.PI*2),
+      drift:rand(3,13),alpha:rand(.22,.68),twinkle:rand(.7,1.5)
+    }));
+  }
+  function frame(ts){
+    raf=requestAnimationFrame(frame);
+    if(ts-last<28)return;
+    const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;
+    ctx.clearRect(0,0,w,h);
+    for(const f of flakes){
+      f.phase+=dt*f.twinkle;
+      f.y+=f.vy*dt;
+      f.x+=(f.vx+Math.sin(f.phase)*f.drift)*dt;
+      if(f.y>h+8){f.y=-8;f.x=rand(0,w)}
+      if(f.x<-12)f.x=w+8;if(f.x>w+12)f.x=-8;
+      const a=f.alpha*(.82+.18*Math.sin(f.phase*1.7));
+      ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,247,229,'+a.toFixed(3)+')';ctx.fill();
+      if(f.r>1.55){
+        ctx.beginPath();ctx.moveTo(f.x,f.y-f.r*3.2);ctx.lineTo(f.x,f.y+f.r*3.2);
+        ctx.strokeStyle='rgba(255,239,207,'+(a*.18).toFixed(3)+')';ctx.lineWidth=.55;ctx.stroke();
+      }
+    }
+  }
+  resize();
+  window.addEventListener('resize',resize,{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){cancelAnimationFrame(raf);raf=0}
+    else if(!raf){last=0;raf=requestAnimationFrame(frame)}
+  });
+  raf=requestAnimationFrame(frame);
+})();
+</script>
+
 </body>
 </html>
