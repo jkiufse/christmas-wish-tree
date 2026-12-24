@@ -765,18 +765,23 @@ window.ready = false;
 
         pos.y = floorY + swell + totalRing * 0.16;
 
-        // 用户点击波纹：在最终海面高度计算后叠加，避免被后续 pos.y 赋值覆盖。
+        // 点击后让整片星海形成真实的起伏波面，而不是只显示一条发光圆环。
         float touchAge = uTime - uTouchRipple.z;
-        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 3.2) {
-          float touchDist = distance(pos.xz, uTouchRipple.xy);
-          float touchFront = touchAge * 3.35;
+        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 3.8) {
+          vec2 fromTouch = pos.xz - uTouchRipple.xy;
+          float touchDist = length(fromTouch);
+          vec2 touchDir = fromTouch / max(touchDist, 0.001);
+          float touchFront = touchAge * 3.15;
           float ringDelta = touchDist - touchFront;
-          float touchEnvelope = exp(-touchAge * 0.72) * exp(-abs(ringDelta) * 1.35);
-          float touchWave = sin(ringDelta * 8.0) * touchEnvelope;
-          float brightRing = exp(-ringDelta * ringDelta * 5.0) * exp(-touchAge * 0.62);
-          pos.y += touchWave * 0.48 + brightRing * 0.20;
-          col += vec3(0.42, 0.78, 1.0) * (max(0.0, touchWave) * 1.15 + brightRing * 1.35);
-          sz *= 1.0 + max(0.0, touchWave) * 2.2 + brightRing * 1.8;
+          // 宽幅波峰与波谷一起传播，带动星海粒子上下、径向运动。
+          float waveEnvelope = exp(-touchAge * 0.48) * exp(-abs(ringDelta) * 0.42);
+          float surfaceWave = sin(ringDelta * 3.9) * waveEnvelope;
+          float fineWave = sin(ringDelta * 7.2 - 0.8) * exp(-abs(ringDelta) * 0.78) * exp(-touchAge * 0.62);
+          float crestLight = exp(-ringDelta * ringDelta * 1.65) * exp(-touchAge * 0.52);
+          pos.y += surfaceWave * 0.62 + fineWave * 0.16 + crestLight * 0.12;
+          pos.xz += touchDir * (cos(ringDelta * 3.9) * waveEnvelope * 0.13);
+          col += vec3(0.30, 0.62, 0.86) * (max(0.0, surfaceWave) * 0.72 + crestLight * 0.78);
+          sz *= 1.0 + max(0.0, surfaceWave) * 0.72 + crestLight * 0.48;
         }
 
         // Preserve vivid sapphire-blue & molten-gold swirls + ice-blue/gold dual-tone beat ripples + trunk contrast!
