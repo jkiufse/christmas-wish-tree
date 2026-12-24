@@ -199,7 +199,7 @@
 </div>
 </div>
 <div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">轻触屏幕 · 点亮一颗星</div>
-<audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" loop preload="auto" playsinline webkit-playsinline></audio>
+<audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" preload="auto" playsinline webkit-playsinline></audio>
 <button id="hint">🔊 点击开启声音</button><button id="replayBtn" type="button">↻　再看一次</button>
 <div id="boot">
   <div class="gate-inner">
@@ -2436,16 +2436,28 @@ window.ready = false;
     document.addEventListener('pointerdown', () => { if (!soundOn) unmute(); }, { passive: true });
     document.addEventListener('touchstart', () => { if (!soundOn) unmute(); }, { passive: true });
 
+    // 页面切到后台时暂停时间轴；回到前台只从暂停位置继续。
+    // 如果整段已经播放完，绝不因 visibilitychange 再次自动启动。
+    let resumeAfterVisibility = false;
+    let pausedTimeline = 0;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        resumeAfterVisibility = playing;
+        if (playing) pausedTimeline = nowT();
         playing = false;
         if (audioEl) audioEl.pause();
-      } else {
+      } else if (resumeAfterVisibility && pausedTimeline < LOOP) {
+        resumeAfterVisibility = false;
+        t0 = performance.now() - pausedTimeline / PLAYBACK_RATE * 1000;
         playing = true;
-        t0 = performance.now();
         lastTs = 0;
-        if (audioEl && !MUTE) audioEl.play().catch(() => {});
+        if (audioEl && !MUTE) {
+          try { audioEl.currentTime = Math.min(pausedTimeline, LOOP); } catch(e) {}
+          audioEl.play().catch(() => {});
+        }
         requestAnimationFrame(frame);
+      } else {
+        resumeAfterVisibility = false;
       }
     });
 
