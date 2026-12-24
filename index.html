@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v82 | separate-bow-size-and-satin-shader -->
+  <!-- BUILD: 2026-12-25-v83 | star-plus-10-bow-outside-canopy -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1288,18 +1288,18 @@ window.ready = false;
       float crownScale = 1.0;
       // Lower the minimum too: otherwise the clamp cancels much of the size reduction.
       bool isBow = kind > 13.1 && kind < 13.5;
-      float crownMin = (kind > 12.5 && kind < 13.5) ? (isBow ? 2.0 : 1.0) : minPt;
-      float crownMax = (kind > 12.5 && kind < 13.5) ? (isBow ? 8.0 : 3.6) : maxPt;
+      float crownMin = (kind > 12.5 && kind < 13.5) ? (isBow ? 2.0 : 1.1) : minPt;
+      float crownMax = (kind > 12.5 && kind < 13.5) ? (isBow ? 8.0 : 3.96) : maxPt;
       if (kind > 12.5 && kind < 13.5) {
         if (isBow) {
           // Keep the bow's full ruby color and give each satin particle enough screen area to read as fabric.
           alpha *= 0.96;
           sz *= 1.35;
         } else {
-          // The star remains compact and restrained; the bow has its own independent sizing path.
+          // Star geometry and particle footprint both increase by exactly 10%.
           col *= 0.34;
           alpha *= 0.58;
-          sz *= 0.62;
+          sz *= 0.682;
         }
       }
       gl_PointSize = clamp(sz * (uHeight * 0.52) / dist * crownScale, crownMin, crownMax);
@@ -1504,15 +1504,18 @@ window.ready = false;
     if (kind > 12.5 && kind < 13.5) {
       // Star stays deliberately compact; bow geometry and particle footprint are enlarged independently.
       const isBow = kind > 13.1;
-      const crownXYScale = isBow ? 1.12 : 0.48;
+      const crownXYScale = isBow ? 1.12 : 0.528;
       x *= crownXYScale;
       y = topY + (y - topY) * crownXYScale;
-      z *= 0.68;
       if (isBow) {
+        // Move the complete bow to the upper-right OUTSIDE the tree silhouette.
+        x += 0.90;
+        y += 0.28;
+        z = z * 0.68 + 0.12;
         size *= 1.70;
       } else {
         r *= 0.58; g *= 0.58; b *= 0.58;
-        size *= 0.42;
+        size *= 0.462;
       }
     }
     positions.push(x, y, z);
