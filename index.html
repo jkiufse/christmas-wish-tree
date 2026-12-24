@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v32 | swipe-to-shake-tree -->
+  <!-- BUILD: 2026-12-25-v33 | responsive-tree-shake -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1205,16 +1205,16 @@ window.ready = false;
       if (kind < 1.5 && uShakeAmp > 0.001 && shakeAge >= 0.0 && shakeAge < 2.8) {
         float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
         float shakeFade = exp(-shakeAge * 1.28);
-        float swayX = sin(shakeAge * 12.0) * 0.14 * uShakeAmp * shakeFade;
-        float swayZ = sin(shakeAge * 9.0 + 0.65) * 0.055 * uShakeAmp * shakeFade;
+        float swayX = sin(shakeAge * 10.0) * 0.34 * uShakeAmp * shakeFade;
+        float swayZ = sin(shakeAge * 8.0 + 0.65) * 0.20 * uShakeAmp * shakeFade;
         pos.x += h * swayX;
         pos.z += h * swayZ;
-        if (phase < 0.10 && shakeAge > 0.10) {
-          float fallAge = shakeAge - 0.10;
-          pos.y -= min(1.22, fallAge * fallAge * 1.18);
+        if (phase < 0.22 && shakeAge > 0.06) {
+          float fallAge = shakeAge - 0.06;
+          pos.y -= min(1.55, fallAge * fallAge * 1.55);
           pos.x += fallAge * (0.12 + phase * 0.35) * uShakeAmp;
           pos.z += sin(fallAge * 4.2 + phase * 30.0) * fallAge * 0.10;
-          alpha *= 1.0 - smoothstep(0.72, 1.72, shakeAge);
+          alpha *= 1.0 - smoothstep(0.62, 1.85, shakeAge);
           sz *= 1.16;
           col = mix(col, vec3(1.0, 0.73, 0.30), 0.28);
         }
@@ -2638,9 +2638,9 @@ window.ready = false;
     const swipeDistance = Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY);
     const swipeDuration = performance.now() - orbitDownAt;
     // A deliberate, quick swipe shakes the tree; slow drags remain camera controls.
-    if (orbitDragged && swipeDistance > 75 && swipeDuration < 520 && swipeDistance / Math.max(1, swipeDuration) > 0.65) {
+    if (orbitDragged && swipeDistance > 45 && swipeDuration < 1500) {
       treeShakeTime = lastT;
-      treeShakeAmp = clamp(swipeDistance / 230, 0.58, 1.0);
+      treeShakeAmp = clamp(swipeDistance / 180, 0.72, 1.25);
     }
     if (!orbitDragged && Math.hypot(ev.clientX - orbitDownX, ev.clientY - orbitDownY) < 10 && localY > 0.48) {
       const point = screenToStarSea(ev.clientX, ev.clientY);
