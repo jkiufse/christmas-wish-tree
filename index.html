@@ -151,6 +151,14 @@
     .sub { font-size: 12px; letter-spacing: 0.22em; }
     .tag-bottom { left: 6vw; bottom: 8vh; font-size: 10px; }
   }
+
+  /* 专属祝福：沿用原片尾文字的渐显节奏，不干扰粒子主动画 */
+  .sub.personal-wish { letter-spacing: 0.12em; line-height: 1.75; max-width: min(78vw, 720px); }
+  .tag-bottom.personal-from { letter-spacing: 0.22em; }
+  @media (max-width: 700px) {
+    .sub.personal-wish { max-width: 84vw; font-size: clamp(12px, 3.5vw, 16px); letter-spacing: 0.08em; line-height: 1.8; }
+    .tag-bottom.personal-from { font-size: 10px; letter-spacing: 0.16em; }
+  }
 </style>
 <!-- pages-redeploy-2026-12-24 -->
 </head>
@@ -2039,6 +2047,16 @@ window.ready = false;
   const elRule = document.getElementById('elRule');
   const elSub = document.getElementById('elSub');
   const elTag = document.getElementById('elTag');
+  // 个性化祝福通过分享链接参数传入；只写入文本节点，避免注入 HTML。
+  const wishTo = (QS.get('to') || '').trim().slice(0, 24);
+  const wishText = (QS.get('wish') || '').trim().slice(0, 100);
+  const wishFrom = (QS.get('from') || '').trim().slice(0, 24);
+  if (wishTo || wishText || wishFrom) {
+    if (wishTo) { elEyebrow.textContent = 'A CHRISTMAS WISH FOR'; elLine1.textContent = wishTo; }
+    if (wishText) { elLine2.textContent = '圣诞祝福'; elSub.textContent = wishText; elSub.classList.add('personal-wish'); }
+    if (wishFrom) { elTag.textContent = '来自 · ' + wishFrom; elTag.classList.add('personal-from'); }
+  }
+
 
   const _styleCache = new WeakMap();
   function setStyle(el, prop, val) {
