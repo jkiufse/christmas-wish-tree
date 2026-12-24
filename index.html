@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v41 | shake-to-start-gradual-snow -->
+  <!-- BUILD: 2026-12-25-v42 | swipe-tree-to-start-gradual-snow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -182,11 +182,11 @@
 
 /* 圣夜飘雪：独立轻量 2D 粒子层，不占用 WebGL 树的渲染通道 */
 #skySnow{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:block;opacity:0;transition:opacity 2.2s ease}body.snow-ready #skySnow{opacity:1}
-#shakeOn{display:none;position:fixed;z-index:30;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:11px 18px;border:1px solid rgba(255,225,177,.42);border-radius:999px;background:rgba(8,13,25,.70);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,239,211,.94);font:12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em;box-shadow:0 4px 22px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}body.wish-ready #shakeOn{display:block}body.snow-ready #shakeOn{display:none}#shakeOn:disabled{opacity:.72;cursor:default}
+#shakeHint{display:none;position:fixed;z-index:29;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 15px;border:1px solid rgba(255,225,177,.22);border-radius:999px;background:rgba(8,13,25,.46);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:rgba(255,239,211,.72);font:11px/1.3 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.12em;white-space:nowrap;pointer-events:none}body.wish-ready #shakeHint{display:block}body.snow-ready #shakeHint{display:none}
 #snowOff{display:none;position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 15px;border:1px solid rgba(255,225,177,.38);border-radius:999px;background:rgba(8,13,25,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,239,211,.9);font:12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em;box-shadow:0 4px 22px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}
 body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,.82);transform:scale(.97)}
 #snowOff:disabled{opacity:.58;cursor:default}
-@media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeOn{font-size:11px;padding:10px 15px;max-width:calc(100vw - 32px);white-space:nowrap}}
+@media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
 <!-- pages-redeploy-2026-12-24 -->
@@ -2817,7 +2817,7 @@ window.ready = false;
 </script>
 
 <canvas id="skySnow" aria-hidden="true"></canvas>
-<button id="shakeOn" type="button">开启摇一摇</button>
+<div id="shakeHint">滑动树木 · 星雪渐落</div>
 <button id="snowOff" type="button">关闭飘雪</button>
 <script>
 (function(){
@@ -2827,7 +2827,6 @@ window.ready = false;
   if(!ctx)return;
   let w=0,h=0,dpr=1,flakes=[],raf=0,last=0,wind=0,windTarget=0,windClock=0;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
-  let shakeEnabled=false,lastShakeAt=0,lastMotion=null;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 雪从稀疏小雪逐步增加为大片雪花；粒子在天空飘落，不从树枝脱落。
   const count=mobile?300:480;
@@ -2856,7 +2855,7 @@ window.ready = false;
     }
     ctx.restore();
   }
-  const snowButton=document.getElementById('snowOff'),shakeButton=document.getElementById('shakeOn');
+  const snowButton=document.getElementById('snowOff');
   function beginSnow(){
     if(snowStarted||fadeSnow)return;
     snowStarted=true;snowLevel=.025;document.body.classList.add('snow-ready');
@@ -2867,31 +2866,6 @@ window.ready = false;
     beginSnow();
   }
   window.addEventListener('tree-shake',beginSnow);
-  function onMotion(ev){
-    if(!shakeEnabled||document.hidden)return;
-    const v=ev.acceleration||ev.accelerationIncludingGravity;
-    if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||!Number.isFinite(v.z))return;
-    const now=performance.now();
-    if(lastMotion){
-      const delta=Math.hypot(v.x-lastMotion.x,v.y-lastMotion.y,v.z-lastMotion.z);
-      if(delta>11.5&&now-lastShakeAt>1100){lastShakeAt=now;triggerTreeShake(1.65);}
-    }
-    lastMotion={x:v.x,y:v.y,z:v.z};
-  }
-  async function enableShake(){
-    if(shakeEnabled)return;
-    const motion=window.DeviceMotionEvent;
-    try{
-      if(motion&&typeof motion.requestPermission==='function'){
-        const permission=await motion.requestPermission();
-        if(permission!=='granted')throw new Error('motion permission denied');
-      }
-      if(!motion){if(shakeButton)shakeButton.textContent='在树上快速划动，也能唤起飘雪';return;}
-      window.addEventListener('devicemotion',onMotion,{passive:true});shakeEnabled=true;
-      if(shakeButton)shakeButton.textContent='摇晃手机，让雪落下来';
-    }catch(err){if(shakeButton)shakeButton.textContent='未开启传感器，请快速划动树木';}
-  }
-  if(shakeButton)shakeButton.addEventListener('click',enableShake);
   if(snowButton)snowButton.addEventListener('click',()=>{
     if(fadeSnow)return;fadeSnow=true;snowButton.disabled=true;snowButton.textContent='正在收起雪花…';
   });
