@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v37 | fix-ripple-shader-scope -->
+  <!-- BUILD: 2026-12-24-v38 | unify-ripple-scope -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -758,27 +758,6 @@ window.ready = false;
 
         pos.y = floorY + swell + totalRing * 0.16;
 
-        // 轻触后，星海像平静水面一样缓缓起波：先柔和显现，再低速向外扩散。
-        float touchAge = uTime - uTouchRipple.z;
-        float surfaceWave = 0.0;
-        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
-          vec2 fromTouch = pos.xz - uTouchRipple.xy;
-          float touchDist = length(fromTouch);
-          vec2 touchDir = fromTouch / max(touchDist, 0.001);
-          float reveal = smoothstep(0.03, 0.48, touchAge);
-          float touchFront = touchAge * 1.95;
-          float ringDelta = touchDist - touchFront;
-          // 保持柔和宽波面，同时让波纹更快进入扩散状态。
-          float spread = exp(-abs(ringDelta) * 0.52);
-          float decay = exp(-touchAge * 0.40) * reveal;
-          surfaceWave = sin(ringDelta * 2.65) * spread * decay;
-          float secondaryWave = sin(ringDelta * 4.15 - 0.55) * exp(-abs(ringDelta) * 0.82) * decay;
-          pos.y += surfaceWave * 0.135 + secondaryWave * 0.032;
-          pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.022);
-          // 颜色反馈在本段末尾统一叠加，避免被后面的基础星海着色覆盖。
-          sz *= 1.0 + max(0.0, surfaceWave) * 0.075;
-        }
-
         // Preserve vivid sapphire-blue & molten-gold swirls + ice-blue/gold dual-tone beat ripples + trunk contrast!
         float crest = smoothstep(-0.02, 0.11, swell);
         float innerCarpet = exp(-rDist * 0.38);
@@ -788,9 +767,24 @@ window.ready = false;
         vec3 rippleTint = mix(vec3(0.45, 0.88, 1.0), vec3(1.0, 0.90, 0.58), 0.5 + 0.5 * sin(rDist * 1.8 - uTime * 2.2));
         col = mix(col, rippleTint, clamp(crest * 0.14 + innerCarpet * 0.06 + totalRing * 0.62, 0.0, 1.0));
         col = pow(col, vec3(1.16)) * (0.30 + innerCarpet * 0.18 + trunkPool * 0.05 + crest * 0.24 + totalRing * 1.05) * trunkContrast;
-        // 放在基础颜色计算之后，确保轻触波纹的冷蓝高光不会被覆盖。
+
+        // 轻触后，整片星海的粒子产生柔和起伏；位移与高光在同一作用域计算。
+        float touchAge = uTime - uTouchRipple.z;
         if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
+          vec2 fromTouch = pos.xz - uTouchRipple.xy;
+          float touchDist = length(fromTouch);
+          vec2 touchDir = fromTouch / max(touchDist, 0.001);
+          float reveal = smoothstep(0.03, 0.48, touchAge);
+          float touchFront = touchAge * 1.95;
+          float ringDelta = touchDist - touchFront;
+          float spread = exp(-abs(ringDelta) * 0.52);
+          float decay = exp(-touchAge * 0.40) * reveal;
+          float surfaceWave = sin(ringDelta * 2.65) * spread * decay;
+          float secondaryWave = sin(ringDelta * 4.15 - 0.55) * exp(-abs(ringDelta) * 0.82) * decay;
+          pos.y += surfaceWave * 0.135 + secondaryWave * 0.032;
+          pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.022);
           col += vec3(0.16, 0.31, 0.43) * max(0.0, surfaceWave) * 0.42;
+          sz *= 1.0 + max(0.0, surfaceWave) * 0.075;
         }
         alpha = vis * (0.78 + 0.22 * sin(uTime * 3.4 + phase * 58.0));
         sz *= (1.14 + innerCarpet * 0.16 + crest * 0.24 + totalRing * 0.58);
