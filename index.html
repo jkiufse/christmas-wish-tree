@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v46 | robust-stage-tap-global-sea-wave -->
+  <!-- BUILD: 2026-12-24-v47 | traveling-height-wave-on-star-sea -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -747,24 +747,15 @@ window.ready = false;
         float swell = sin(rDist * 2.1 - uTime * 2.9) * 0.095 + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1) * 0.042;
         swell *= smoothstep(0.35, 1.8, rDist) * (0.75 + 0.45 * uBeatPulse);
 
-        // A touch gently flexes the existing swell field; slow easing avoids a sudden visible pop.
+        // A tap sends a soft traveling displacement through the existing star-sea surface.
+        // It changes only the sea's height field; no separate glow ring or overlay is drawn.
         float touchAge = uTime - uTouchRipple.z;
-        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 5.2) {
-          // The sea vertices rotate before this point; rotate the touch point by the same local orbit
-          // so the disturbance stays exactly beneath the user's finger.
-          float touchRadius = length(uTouchRipple.xy);
-          float touchAngSpd = 0.08 + 0.45 / (touchRadius + 0.85);
-          vec2 touchPoint = rot2(uTouchRipple.xy, uTime * touchAngSpd * 0.28);
-          vec2 touchOffset = pos.xz - touchPoint;
-          float touchDist = length(touchOffset);
-          float touchIn = smoothstep(0.0, 0.34, touchAge);
-          float touchOut = exp(-touchAge * 0.52);
-          float touchSpace = exp(-touchDist * 0.24);
-          float touchInfluence = touchIn * touchOut * touchSpace;
-          float phaseBend = sin(touchAge * 1.9 - touchDist * 1.05) * 0.72;
-          float touchedSwell = sin(rDist * 2.1 - uTime * 2.9 + phaseBend) * 0.095
-                             + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1 + phaseBend * 0.7) * 0.042;
-          swell = mix(swell, touchedSwell, clamp(touchInfluence * 0.95, 0.0, 0.68));
+        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 7.0) {
+          float touchFront = 0.55 + touchAge * 1.65;
+          float touchBand = exp(-pow((rDist - touchFront) * 0.72, 2.0));
+          float touchFade = exp(-touchAge * 0.24) * smoothstep(0.02, 0.30, touchAge);
+          float touchWave = sin((rDist - touchFront) * 2.7) * touchBand * touchFade;
+          swell += touchWave * 0.075;
         }
 
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
@@ -2544,7 +2535,8 @@ window.ready = false;
     if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10){
       // 以星海中心为扰动源，让原有海面波场整体产生柔和扩散，而不是生成独立光圈。
       const touchTime = playing ? lastT : LOOP + Math.max(0, (performance.now() - idleStartedAt) / 1000) * 0.18;
-      window.__touchRipple.set([0,0,touchTime - 0.12,1]);
+      // Start the traveling wave just after its soft fade-in, including in the slow idle timeline.
+      window.__touchRipple.set([0,0,touchTime - 0.48,1]);
     }
     orbitPointer=null;
     try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
