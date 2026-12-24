@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v39 | stronger-starsea-ripple -->
+  <!-- BUILD: 2026-12-24-v40 | match-native-starsea-swell -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -747,6 +747,17 @@ window.ready = false;
         float swell = sin(rDist * 2.1 - uTime * 2.9) * 0.095 + cos(rDist * 3.8 + pos.x * 0.6 - uTime * 2.1) * 0.042;
         swell *= smoothstep(0.35, 1.8, rDist) * (0.75 + 0.45 * uBeatPulse);
 
+        // A touch gently disturbs the same broad ocean swell — no added neon ring or separate effect.
+        float touchAge = uTime - uTouchRipple.z;
+        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
+          vec2 touchOffset = pos.xz - uTouchRipple.xy;
+          float touchDist = length(touchOffset);
+          float touchFade = exp(-touchAge * 0.42) * exp(-touchDist * 0.105) * smoothstep(0.04, 0.42, touchAge);
+          float touchSwell = sin(touchDist * 2.1 - touchAge * 2.9) * 0.095
+                           + cos(touchDist * 3.8 + touchOffset.x * 0.6 - touchAge * 2.1) * 0.042;
+          swell += touchSwell * touchFade * 0.82;
+        }
+
         // Continuous rhythmic expanding golden ripple light-rings radiating from trunk roots every 2.048s!
         float ringPhase = mod(max(0.0, uTime - uT0), 2.048);
         float rWave = ringPhase * 4.6;
@@ -768,25 +779,6 @@ window.ready = false;
         col = mix(col, rippleTint, clamp(crest * 0.14 + innerCarpet * 0.06 + totalRing * 0.62, 0.0, 1.0));
         col = pow(col, vec3(1.16)) * (0.30 + innerCarpet * 0.18 + trunkPool * 0.05 + crest * 0.24 + totalRing * 1.05) * trunkContrast;
 
-        // 轻触后，整片星海的粒子产生柔和起伏；位移与高光在同一作用域计算。
-        float touchAge = uTime - uTouchRipple.z;
-        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 4.6) {
-          vec2 fromTouch = pos.xz - uTouchRipple.xy;
-          float touchDist = length(fromTouch);
-          vec2 touchDir = fromTouch / max(touchDist, 0.001);
-          float reveal = smoothstep(0.03, 0.48, touchAge);
-          float touchFront = touchAge * 1.95;
-          float ringDelta = touchDist - touchFront;
-          float spread = exp(-abs(ringDelta) * 0.52);
-          float decay = exp(-touchAge * 0.40) * reveal;
-          float surfaceWave = sin(ringDelta * 2.65) * spread * decay;
-          float secondaryWave = sin(ringDelta * 4.15 - 0.55) * exp(-abs(ringDelta) * 0.82) * decay;
-          // 提高垂直起伏和次级波，让整片星海的波峰、波谷更容易被看见。
-          pos.y += surfaceWave * 0.205 + secondaryWave * 0.052;
-          pos.xz += touchDir * (cos(ringDelta * 2.65) * spread * decay * 0.034);
-          col += vec3(0.18, 0.34, 0.48) * max(0.0, surfaceWave) * 0.58;
-          sz *= 1.0 + max(0.0, surfaceWave) * 0.12;
-        }
         alpha = vis * (0.78 + 0.22 * sin(uTime * 3.4 + phase * 58.0));
         sz *= (1.14 + innerCarpet * 0.16 + crest * 0.24 + totalRing * 0.58);
       }
