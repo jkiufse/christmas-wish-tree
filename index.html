@@ -2265,7 +2265,7 @@ window.ready = false;
     }
 
     // 1A. LIVE MIRROR REFLECTION PASS (below y = floorY): Sculpted Crystal Boughs + Trunk + Ribbons + Star!
-    if (t >= T0 && !CULL) drawParticles(-1.0);   // 低端档省掉整趟倒影 pass
+    // 已关闭整棵树的镜像倒影 pass，保留地面星海粒子，避免上下对称构图。
 
     // 1B. MAIN 3D PARTICLES (~385,000 Pinpoint Crystal Boughs, V-Needles, Ribbons, Trunk, Star-Sea, Fireworks!)
     drawParticles(1.0);
