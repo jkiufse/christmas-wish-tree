@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v46 | add-missing-snow-canvas-and-unify-pointer-pinch -->
+  <!-- BUILD: 2026-12-25-v47 | adaptive-exposure-only-on-zoom-out -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1369,6 +1369,7 @@ window.ready = false;
     uniform vec2 uInvScene; // (1/SW, 1/SH)
     uniform float uSS;      // 超采样倍率，1.0 时走单次采样
     uniform float uTime;
+    uniform float uDistanceExposure;
     vec3 aces(vec3 x){
       return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
     }
@@ -1400,7 +1401,8 @@ window.ready = false;
       vec3 b2 = texture(uBloom2, uv).rgb;
       vec3 fl = texture(uFlare, uv).rgb;
       vec3 col = hdr + b1 * 0.42 + b2 * 0.30 + fl * vec3(1.14, 0.94, 0.72) * 0.20;
-      col = aces(col * 1.08);
+      // 仅在用户拉远视角时渐进压低整体曝光；默认与拉近状态保持原始亮度。
+      col = aces(col * 1.08 * uDistanceExposure);
       col = pow(col, vec3(1.0 / 2.2));
 
       // Gentle luxury vignette preserving deep obsidian corners
@@ -2432,6 +2434,9 @@ window.ready = false;
     gl.uniform2f(U(compProg, 'uInvScene'), 1.0 / SW, 1.0 / SH);
     gl.uniform1f(U(compProg, 'uSS'), SS);
     gl.uniform1f(U(compProg, 'uTime'), t);
+    const zoomForExposure = clamp((window.__userOrbit && window.__userOrbit.zoom) || 1.0, 0.62, 1.8);
+    const distanceExposure = 1.0 - 0.28 * smoothstep(1.0, 0.62, zoomForExposure);
+    gl.uniform1f(U(compProg, 'uDistanceExposure'), distanceExposure);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     updateTypography(Math.min(t, LOOP));
