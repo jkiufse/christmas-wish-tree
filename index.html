@@ -64,7 +64,6 @@ const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferA
 const branchGroup=new THREE.Group();treeGroup.add(branchGroup);
 const lineMats=[new THREE.LineBasicMaterial({color:0xc5e4e2,transparent:true,opacity:.32}),new THREE.LineBasicMaterial({color:0xf0dfbd,transparent:true,opacity:.22}),new THREE.LineBasicMaterial({color:0x8ebec3,transparent:true,opacity:.24})];
 for(let b=0;b<38;b++){const y0=.38+(b%10)*.78,t=y0/8.8,baseR=(1-t)*2.7;const a=b*2.399;for(let k=0;k<7;k++){const side=(k-3)/3,pts=[];for(let j=0;j<=24;j++){const q=j/24,spread=baseR*(.12+.88*q),x=Math.cos(a+side*.28)*spread+Math.sin(q*5+b)*.045,z=Math.sin(a+side*.28)*spread+Math.cos(q*4+b)*.045,y=y0+q*(.65+baseR*.23)-q*q*(.18+Math.abs(side)*.15);pts.push(new THREE.Vector3(x,y,z));}const curve=new THREE.CatmullRomCurve3(pts);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(36)),lineMats[(b+k)%3]);branchGroup.add(line);}}
-}
 // fine spiral light trail weaving through the boughs
 const spiralPts=[];for(let i=0;i<=1800;i++){const t=i/1800,y=.32+t*8.1,r=(1-t)*2.78+.045,a=t*Math.PI*2*13;spiralPts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r));}
 const spiral=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiralPts),1800,.009,5,false),new THREE.MeshBasicMaterial({color:0xd8c69b,transparent:true,opacity:.68}));treeGroup.add(spiral);
