@@ -1114,8 +1114,8 @@ window.ready = false;
         float rip = sin(rDist * 3.8 - uTime * 3.4 + hAbove * 2.4) * (0.028 + 0.020 * hAbove);
         pos.x += rip;
         pos.z += rip * 0.7;
-        alpha *= 0.34 * exp(-hAbove * 0.30);
-        if (kind > 1.5 && kind < 2.5) alpha *= 0.38; // Keep mirror reflection silky, not cluttered with bright star discs!
+        alpha *= 0.12 * exp(-hAbove * 0.48);
+        if (kind > 1.5 && kind < 2.5) alpha *= 0.24; // Keep mirror reflection silky, not cluttered with bright star discs!
       }
 
       // -------------------------------------------------------------------
