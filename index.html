@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v73 | dedicated-kind13-permanent-crown-topper -->
+  <!-- BUILD: 2026-12-25-v74 | dedicated-solid-crown-fragment-and-point-size -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1284,7 +1284,10 @@ window.ready = false;
                   : (kind > 2.5 && kind < 3.5) ? 3.8
                   : (kind > 3.5 && kind < 4.5) ? 1.4
                   : 2.05;
-      gl_PointSize = clamp(sz * (uHeight * 0.52) / dist, minPt, maxPt);
+      float crownScale = (kind > 12.5 && kind < 13.5) ? 1.85 : 1.0;
+      float crownMin = (kind > 12.5 && kind < 13.5) ? 4.0 : minPt;
+      float crownMax = (kind > 12.5 && kind < 13.5) ? 28.0 : maxPt;
+      gl_PointSize = clamp(sz * (uHeight * 0.52) / dist * crownScale, crownMin, crownMax);
     }
   `, `#version 300 es
     precision highp float;
@@ -1300,7 +1303,13 @@ window.ready = false;
       float r = sqrt(r2);
 
       float shape = 0.0;
-      if (vKind > 4.5 && vKind < 5.5) {
+      if (vKind > 12.5 && vKind < 13.5) {
+        // Dedicated crown material: solid, sharply bounded filled particle discs.
+        // The five-point silhouette comes from the dense 3D surface sampling, not a glow sprite.
+        float edge = 1.0 - smoothstep(0.82, 1.0, r);
+        float face = 0.94 + 0.06 * exp(-r2 * 8.0);
+        shape = edge * face;
+      } else if (vKind > 4.5 && vKind < 5.5) {
         // Razor-sharp 8-point Star of Bethlehem
         float core = exp(-r * 6.8);
         float ray1 = exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 1.45);
