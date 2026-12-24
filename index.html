@@ -595,6 +595,7 @@ window.ready = false;
     uniform float uT0;      // 撞击/点火时刻（原版写死 1.0s，片头放慢后由 JS 传入 1.6s）
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
+    uniform vec4 uTouchRipple;
     out vec3 vCol;
     out float vKind;
     out float vAlpha;
@@ -739,6 +740,17 @@ window.ready = false;
       // -------------------------------------------------------------------
       else if (kind < 3.5) {
         float rDist = length(pos.xz);
+        // 点击星海时产生向外扩散、逐渐衰减的水面波纹。
+        float touchAge = uTime - uTouchRipple.z;
+        if (uTouchRipple.w > 0.5 && touchAge >= 0.0 && touchAge < 2.8) {
+          float touchDist = distance(pos.xz, uTouchRipple.xy);
+          float touchFront = touchAge * 2.65;
+          float touchEnvelope = exp(-touchAge * 1.12) * exp(-abs(touchDist - touchFront) * 0.72);
+          float touchWave = sin((touchDist - touchFront) * 9.0) * touchEnvelope;
+          pos.y += touchWave * 0.24;
+          col += vec3(0.30, 0.48, 0.62) * max(0.0, touchWave) * 0.85;
+          sz *= 1.0 + max(0.0, touchWave) * 1.15;
+        }
         // Awakens radially from center right when the 3 gilded star-rings converge @ t = 1.00s!
         float wakeR = max(0.0, (uTime - (uT0 - 0.04)) * 7.2);
         float wake = sstep(rDist - 0.65, rDist + 0.15, wakeR);
@@ -1958,6 +1970,27 @@ window.ready = false;
     return o;
   }
 
+  function invertMat4(m) {
+    const o=new Float32Array(16);
+    const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+    const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
+    const d=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+    if(!d)return null; const q=1/d;
+    o[0]=(a11*b11-a12*b10+a13*b09)*q;o[1]=(a02*b10-a01*b11-a03*b09)*q;o[2]=(a31*b05-a32*b04+a33*b03)*q;o[3]=(a22*b04-a21*b05-a23*b03)*q;
+    o[4]=(a12*b08-a10*b11-a13*b07)*q;o[5]=(a00*b11-a02*b08+a03*b07)*q;o[6]=(a32*b02-a30*b05-a33*b01)*q;o[7]=(a20*b05-a22*b02+a23*b01)*q;
+    o[8]=(a10*b10-a11*b08+a13*b06)*q;o[9]=(a01*b08-a00*b10-a03*b06)*q;o[10]=(a30*b04-a31*b02+a33*b00)*q;o[11]=(a21*b02-a20*b04-a23*b00)*q;
+    o[12]=(a11*b07-a10*b09-a12*b06)*q;o[13]=(a00*b09-a01*b07+a02*b06)*q;o[14]=(a31*b01-a30*b03-a32*b00)*q;o[15]=(a20*b03-a21*b01+a22*b00)*q;
+    return o;
+  }
+  function screenToStarSea(x,y) {
+    const rect=document.getElementById('stage').getBoundingClientRect(), nx=(x-rect.left)/rect.width*2-1, ny=1-(y-rect.top)/rect.height*2;
+    const cam=fitCamera(getCamera(lastT),W/H), vp=mulMat(perspective(cam.fov*Math.PI/180,W/H,0.1,140),lookAt(cam.eye,cam.center,cam.up)), inv=invertMat4(vp);
+    if(!inv)return [0,0];
+    const unproject=(z)=>{const X=inv[0]*nx+inv[4]*ny+inv[8]*z+inv[12],Y=inv[1]*nx+inv[5]*ny+inv[9]*z+inv[13],Z=inv[2]*nx+inv[6]*ny+inv[10]*z+inv[14],W=inv[3]*nx+inv[7]*ny+inv[11]*z+inv[15];return [X/W,Y/W,Z/W];};
+    const n=unproject(-1),f=unproject(1),dy=f[1]-n[1]; if(Math.abs(dy)<1e-5)return [0,0];
+    const k=(floorY-n[1])/dy; return [n[0]+(f[0]-n[0])*k,n[2]+(f[2]-n[2])*k];
+  }
+
   // =========================================================================
   // CINEMA CAMERA CHOREOGRAPHY:
   //   0.0-1.0s: Crisp obsidian gilded star-ring convergence push-in
@@ -2267,6 +2300,7 @@ window.ready = false;
       gl.uniform1f(U(partProg, 'uT0'), T0);
       gl.uniform1f(U(partProg, 'uTD'), TD);
       gl.uniform1f(U(partProg, 'uTW'), T_SPIRAL);
+      gl.uniform4fv(U(partProg, 'uTouchRipple'), window.__touchRipple || new Float32Array([0,0,-100,0]));
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
       gl.drawArrays(gl.POINTS, 0, count);
     }
@@ -2477,28 +2511,38 @@ window.ready = false;
   window.__userOrbit = window.__userOrbit || { yaw: 0, pitch: 0, zoom: 1 };
   const orbitStage = document.getElementById('stage');
   let orbitPointer = null;
-  let orbitLastX = 0, orbitLastY = 0;
+  let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
   orbitStage.style.touchAction = 'none';
+  window.__touchRipple = new Float32Array([0,0,-100,0]);
   orbitStage.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('#hint')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     orbitPointer = ev.pointerId;
-    orbitLastX = ev.clientX; orbitLastY = ev.clientY;
+    orbitLastX = orbitDownX = ev.clientX; orbitLastY = orbitDownY = ev.clientY;
+    orbitDragged = false;
     try { orbitStage.setPointerCapture(ev.pointerId); } catch(e) {}
     ev.preventDefault();
   }, { passive: false });
   orbitStage.addEventListener('pointermove', (ev) => {
     if (orbitPointer !== ev.pointerId) return;
-    const dx = ev.clientX - orbitLastX, dy = ev.clientY - orbitLastY;
-    orbitLastX = ev.clientX; orbitLastY = ev.clientY;
-    window.__userOrbit.yaw -= dx * 0.012;
-    window.__userOrbit.pitch = clamp(window.__userOrbit.pitch + dy * 0.010, -1.48, 1.48);
+    const dx=ev.clientX-orbitLastX,dy=ev.clientY-orbitLastY;
+    orbitLastX=ev.clientX; orbitLastY=ev.clientY;
+    if(Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)>9) orbitDragged=true;
+    if(orbitDragged){
+      window.__userOrbit.yaw-=dx*0.012;
+      window.__userOrbit.pitch=clamp(window.__userOrbit.pitch+dy*0.010,-1.48,1.48);
+    }
     ev.preventDefault();
   }, { passive: false });
   const endOrbitDrag = (ev) => {
-    if (orbitPointer !== ev.pointerId) return;
-    orbitPointer = null;
-    try { orbitStage.releasePointerCapture(ev.pointerId); } catch(e) {}
+    if(orbitPointer!==ev.pointerId)return;
+    const rect=orbitStage.getBoundingClientRect(),localY=(ev.clientY-rect.top)/rect.height;
+    if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10&&localY>0.57){
+      const p=screenToStarSea(ev.clientX,ev.clientY);
+      window.__touchRipple.set([p[0],p[1],lastT,1]);
+    }
+    orbitPointer=null;
+    try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
   };
   orbitStage.addEventListener('pointerup', endOrbitDrag);
   orbitStage.addEventListener('pointercancel', endOrbitDrag);
