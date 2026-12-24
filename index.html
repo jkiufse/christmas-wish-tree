@@ -511,24 +511,29 @@ window.ready = false;
       vec3 stars = starLayer(starUV, 21.0, 0.011, 1.7, mwStarDensity) * 0.72;
       col += stars * skyMask * (0.45 + 0.55 * uEnergy);
 
-      // Elegant shooting stars: brief champagne-white streaks crossing the deep sky.
-      // Two independent, staggered paths keep the effect occasional rather than busy.
+      // Recurring meteor shower: six staggered lanes create a gentle, continuous procession.
+      // Slightly accelerate shader time so the shower remains visible during slow idle animation.
       vec3 meteorGlow = vec3(0.0);
-      for (int mi = 0; mi < 2; mi++) {
-        float offset = mi == 0 ? 0.0 : 4.6;
-        float cycle = mod(uTime + offset, 9.2);
-        float active = smoothstep(0.0, 0.16, cycle) * (1.0 - smoothstep(1.05, 1.42, cycle));
-        float travel = clamp(cycle / 1.22, 0.0, 1.0);
-        vec2 head = vec2(-0.12 + travel * 1.34, 0.91 - travel * 0.66);
-        vec2 dir = normalize(vec2(1.0, -0.49));
+      float meteorTime = uTime * 2.8;
+      for (int mi = 0; mi < 6; mi++) {
+        float fi = float(mi);
+        float cycle = mod(meteorTime + fi * 1.08, 6.48);
+        float active = smoothstep(0.0, 0.12, cycle) * (1.0 - smoothstep(1.12, 1.42, cycle));
+        float travel = clamp(cycle / 1.28, 0.0, 1.0);
+        float lane = mod(fi, 3.0);
+        float row = floor(fi / 3.0);
+        vec2 start = vec2(-0.16 + lane * 0.31, 0.98 - row * 0.23);
+        vec2 head = start + vec2(1.34, -0.70) * travel;
+        vec2 dir = normalize(vec2(1.0, -0.52));
         vec2 delta = uv - head;
         float along = dot(delta, dir);
         float across = abs(delta.x * dir.y - delta.y * dir.x);
-        float tail = exp(-max(0.0, -along) * 17.0) * (1.0 - smoothstep(-0.92, 0.02, along));
-        float core = exp(-across * across * 2600.0) * tail;
-        float halo = exp(-across * across * 260.0) * tail * 0.22;
-        float headGlow = exp(-dot(delta, delta) * 950.0);
-        meteorGlow += vec3(1.0, 0.83, 0.58) * (core * 1.65 + halo + headGlow * 0.9) * active;
+        float tail = exp(-max(0.0, -along) * 15.0) * (1.0 - smoothstep(-0.98, 0.025, along));
+        float core = exp(-across * across * 2350.0) * tail;
+        float halo = exp(-across * across * 220.0) * tail * 0.24;
+        float headGlow = exp(-dot(delta, delta) * 820.0);
+        float shimmer = 0.82 + 0.18 * sin(fi * 7.1 + meteorTime * 1.7);
+        meteorGlow += vec3(1.0, 0.84, 0.62) * (core * 1.55 + halo + headGlow * 0.82) * active * shimmer;
       }
       col += meteorGlow * skyMask;
 
