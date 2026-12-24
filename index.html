@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v35 | layered-natural-snowfall -->
+  <!-- BUILD: 2026-12-25-v36 | tree-sway-and-visible-snow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1203,25 +1203,20 @@ window.ready = false;
         sz *= 0.45 + 0.55 * g;
       }
 
-      // Quick user swipes gently shake the tree; a small fraction of its own
-      // foliage/ribbon particles detach, drift down, and fade back into the night.
+      // A real tree-wide sway: foliage, garlands, and the sculpted trunk move
+      // together around the trunk base. No tree particles detach or fade away.
       float shakeAge = (uTime - uShakeTime) * uTapRate;
-      if (kind < 1.5 && uShakeAmp > 0.001 && shakeAge >= 0.0 && shakeAge < 2.8) {
+      if (uShakeAmp > 0.001 && shakeAge >= 0.0 && shakeAge < 3.6
+          && (kind < 1.5 || (kind > 8.5 && kind < 9.5))) {
         float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
-        float shakeFade = exp(-shakeAge * 1.28);
-        float swayX = sin(shakeAge * 10.0) * 0.34 * uShakeAmp * shakeFade;
-        float swayZ = sin(shakeAge * 8.0 + 0.65) * 0.20 * uShakeAmp * shakeFade;
-        pos.x += h * swayX;
-        pos.z += h * swayZ;
-        if (phase < 0.22 && shakeAge > 0.06) {
-          float fallAge = shakeAge - 0.06;
-          pos.y -= min(1.55, fallAge * fallAge * 1.55);
-          pos.x += fallAge * (0.12 + phase * 0.35) * uShakeAmp;
-          pos.z += sin(fallAge * 4.2 + phase * 30.0) * fallAge * 0.10;
-          alpha *= 1.0 - smoothstep(0.62, 1.85, shakeAge);
-          sz *= 1.16;
-          col = mix(col, vec3(1.0, 0.73, 0.30), 0.28);
-        }
+        float envelope = exp(-shakeAge * 1.05);
+        float waveX = sin(shakeAge * 8.2) * 0.19 * uShakeAmp * envelope;
+        float waveZ = sin(shakeAge * 7.1 + 0.8) * 0.12 * uShakeAmp * envelope;
+        float trunkWeight = (kind > 8.5 && kind < 9.5) ? 0.62 : 1.0;
+        float heightWeight = kind > 8.5 ? clamp((pos.y + 2.65) / 2.2, 0.0, 1.0) : h;
+        pos.x += heightWeight * waveX * trunkWeight;
+        pos.z += heightWeight * waveZ * trunkWeight;
+        pos.x += heightWeight * sin(shakeAge * 8.2 + 0.45) * 0.035 * uShakeAmp * envelope;
       }
 
       vec4 clip = uVP * vec4(pos, 1.0);
@@ -2823,19 +2818,18 @@ window.ready = false;
   if(!ctx)return;
   let w=0,h=0,dpr=1,flakes=[],raf=0,last=0,wind=0,windTarget=0,windClock=0;
   const mobile=matchMedia('(max-width:700px)').matches;
-  const count=mobile?48:82;
+  const count=mobile?112:190;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
     return {
-      x:rand(-20,w+20),y:initial?rand(-h,h):rand(-35,-8),
-      depth,
-      r:depth<.58?rand(.45,1.05):depth<.88?rand(1.05,1.8):rand(1.8,2.7),
-      vy:depth<.58?rand(10,19):depth<.88?rand(17,29):rand(25,38),
-      vx:rand(-3,3),phase:rand(0,Math.PI*2),sway:rand(4,13),
-      alpha:depth<.58?rand(.12,.28):depth<.88?rand(.2,.42):rand(.24,.48),
-      rot:rand(0,Math.PI*2),spin:rand(-.55,.55),
-      blur:depth>.9?rand(.45,.9):depth<.25?rand(.15,.35):0
+      x:rand(-20,w+20),y:initial?rand(-h,h):rand(-45,-10),depth,
+      r:depth<.55?rand(.55,1.15):depth<.86?rand(1.15,2.0):rand(2.0,3.0),
+      vy:depth<.55?rand(20,34):depth<.86?rand(34,52):rand(48,72),
+      vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(5,17),
+      alpha:depth<.55?rand(.22,.42):depth<.86?rand(.32,.58):rand(.42,.72),
+      rot:rand(0,Math.PI*2),spin:rand(-.7,.7),
+      blur:depth>.92?rand(.5,1.1):0
     };
   }
   function resize(){
@@ -2847,41 +2841,34 @@ window.ready = false;
     flakes=Array.from({length:count},()=>makeFlake(true));
   }
   function drawFlake(f,a){
-    ctx.save();
-    ctx.translate(f.x,f.y);ctx.rotate(f.rot);
-    ctx.globalAlpha=a;
-    ctx.fillStyle='rgba(244,247,255,1)';
-    if(f.r<1.15){
+    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(247,249,255,1)';
+    if(f.r<1.2){
       ctx.beginPath();ctx.arc(0,0,f.r,0,Math.PI*2);ctx.fill();
     }else{
-      ctx.lineWidth=Math.max(.45,f.r*.28);
-      ctx.lineCap='round';ctx.strokeStyle='rgba(246,248,255,1)';
-      for(let k=0;k<6;k++){
+      ctx.strokeStyle='rgba(247,249,255,1)';ctx.lineWidth=Math.max(.55,f.r*.25);ctx.lineCap='round';
+      for(let k=0;k<3;k++){
         ctx.rotate(Math.PI/3);
-        ctx.beginPath();ctx.moveTo(0,-f.r*1.35);ctx.lineTo(0,f.r*1.35);
+        ctx.beginPath();ctx.moveTo(0,-f.r*1.45);ctx.lineTo(0,f.r*1.45);
         ctx.moveTo(0,-f.r*.72);ctx.lineTo(-f.r*.42,-f.r*1.05);
-        ctx.moveTo(0,-f.r*.72);ctx.lineTo(f.r*.42,-f.r*1.05);
-        ctx.stroke();
+        ctx.moveTo(0,-f.r*.72);ctx.lineTo(f.r*.42,-f.r*1.05);ctx.stroke();
       }
     }
     ctx.restore();
   }
   function frame(ts){
     raf=requestAnimationFrame(frame);
-    if(ts-last<30)return;
-    const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;
-    windClock+=dt;
-    if(windClock>3.5){windClock=0;windTarget=rand(-10,10)}
-    wind+=(windTarget-wind)*Math.min(1,dt*.22);
+    if(ts-last<24)return;
+    const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
+    if(windClock>2.8){windClock=0;windTarget=rand(-15,15)}
+    wind+=(windTarget-wind)*Math.min(1,dt*.20);
     ctx.clearRect(0,0,w,h);
     for(const f of flakes){
-      f.phase+=dt*rand(0.0,.02);
-      f.rot+=f.spin*dt;
-      f.y+=f.vy*dt;
-      f.x+=(f.vx+wind*f.depth+Math.sin(f.phase+f.y*.008)*f.sway)*dt;
-      if(f.y>h+12){Object.assign(f,makeFlake(false));}
-      if(f.x<-24)f.x=w+18;if(f.x>w+24)f.x=-18;
-      const shimmer=.94+.06*Math.sin(ts*.0015+f.phase);
+      f.phase+=dt*1.35;f.rot+=f.spin*dt;f.y+=f.vy*dt;
+      f.x+=(f.vx+wind*f.depth+Math.sin(f.phase+f.y*.009)*f.sway)*dt;
+      if(f.y>h+14)Object.assign(f,makeFlake(false));
+      if(f.x<-26)f.x=w+18;if(f.x>w+26)f.x=-18;
+      const shimmer=.91+.09*Math.sin(ts*.0012+f.phase);
       ctx.filter=f.blur?'blur('+f.blur+'px)':'none';
       drawFlake(f,f.alpha*shimmer);
     }
