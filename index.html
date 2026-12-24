@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v38 | easier-tree-shake-gesture -->
+  <!-- BUILD: 2026-12-25-v39 | heavier-snow-and-gradual-snow-off -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -182,7 +182,11 @@
 
 /* 圣夜飘雪：独立轻量 2D 粒子层，不占用 WebGL 树的渲染通道 */
 #skySnow{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:block}
-@media(prefers-reduced-motion:reduce){#skySnow{display:none}}
+#snowOff{position:fixed;z-index:18;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 15px;border:1px solid rgba(255,225,177,.38);border-radius:999px;background:rgba(8,13,25,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,239,211,.9);font:12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em;box-shadow:0 4px 22px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#snowOff:active{background:rgba(40,48,65,.82);transform:scale(.97)}
+#snowOff:disabled{opacity:.58;cursor:default}
+@media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}}
+@media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
 <!-- pages-redeploy-2026-12-24 -->
 </head>
@@ -2809,7 +2813,7 @@ window.ready = false;
 })();
 </script>
 
-<canvas id="skySnow" aria-hidden="true"></canvas>
+<canvas id="skySnow" aria-hidden="true"></canvas>\n<button id="snowOff" type="button">关闭飘雪</button>
 <script>
 (function(){
   const canvas=document.getElementById('skySnow');
@@ -2819,16 +2823,16 @@ window.ready = false;
   let w=0,h=0,dpr=1,flakes=[],raf=0,last=0,wind=0,windTarget=0,windClock=0;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 密集、清晰、大小分层的雪粒子：近景大雪花，远景细雪点。
-  const count=mobile?230:380;
+  const count=mobile?300:480;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
     return {
       x:rand(-24,w+24),y:initial?rand(-h,h):rand(-70,-12),depth,
-      r:depth<.48?rand(1.0,2.0):depth<.84?rand(2.0,3.8):rand(3.8,6.0),
-      vy:depth<.48?rand(32,48):depth<.84?rand(48,70):rand(68,92),
+      r:depth<.42?rand(1.4,2.5):depth<.82?rand(2.5,4.8):rand(4.8,8.0),
+      vy:depth<.42?rand(38,55):depth<.82?rand(55,82):rand(78,108),
       vx:rand(-8,8),phase:rand(0,Math.PI*2),sway:rand(7,22),
-      alpha:depth<.48?rand(.52,.76):depth<.84?rand(.68,.88):rand(.78,.98),
+      alpha:depth<.42?rand(.68,.86):depth<.82?rand(.82,.96):rand(.9,1),
       rot:rand(0,Math.PI*2),spin:rand(-.45,.45),
       blur:0
     };
@@ -2842,7 +2846,7 @@ window.ready = false;
     flakes=Array.from({length:count},()=>makeFlake(true));
   }
   function drawFlake(f,a){
-    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=a;
+    ctx.save();ctx.translate(f.x,f.y);ctx.scale(.32+.68*snowLevel,.32+.68*snowLevel);ctx.rotate(f.rot);ctx.globalAlpha=a;
     ctx.fillStyle='rgba(247,249,255,1)';
     ctx.beginPath();ctx.arc(0,0,f.r,0,Math.PI*2);ctx.fill();
     if(f.r>2.7){
@@ -2855,10 +2859,27 @@ window.ready = false;
     }
     ctx.restore();
   }
+  let snowLevel=1,fadeSnow=false;
+  const snowButton=document.getElementById('snowOff');
+  if(snowButton)snowButton.addEventListener('click',()=>{
+    if(fadeSnow)return;
+    fadeSnow=true;
+    snowButton.disabled=true;
+    snowButton.textContent='正在收起雪花…';
+  });
   function frame(ts){
     raf=requestAnimationFrame(frame);
     if(ts-last<20)return;
     const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
+    if(fadeSnow){
+      snowLevel=Math.max(0,snowLevel-dt/5.2);
+      if(snowLevel<=0){
+        ctx.clearRect(0,0,w,h);
+        canvas.style.display='none';
+        if(snowButton)snowButton.textContent='飘雪已关闭';
+        cancelAnimationFrame(raf);raf=0;return;
+      }
+    }
     if(windClock>2.8){windClock=0;windTarget=rand(-22,22)}
     wind+=(windTarget-wind)*Math.min(1,dt*.20);
     ctx.clearRect(0,0,w,h);
@@ -2869,7 +2890,7 @@ window.ready = false;
       if(f.x<-26)f.x=w+18;if(f.x>w+26)f.x=-18;
       const shimmer=.91+.09*Math.sin(ts*.0012+f.phase);
       ctx.filter=f.blur?'blur('+f.blur+'px)':'none';
-      drawFlake(f,f.alpha*shimmer);
+      drawFlake(f,f.alpha*shimmer*snowLevel);
     }
     ctx.filter='none';
   }
