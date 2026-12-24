@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v45 | align-touch-with-rotating-sea -->
+  <!-- BUILD: 2026-12-24-v46 | robust-stage-tap-global-sea-wave -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -2540,12 +2540,11 @@ window.ready = false;
   }, { passive: false });
   const endOrbitDrag = (ev) => {
     if(orbitPointer!==ev.pointerId)return;
-    const rect=orbitStage.getBoundingClientRect(),localY=(ev.clientY-rect.top)/rect.height;
-    if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10&&localY>0.48){
-      const p=screenToStarSea(ev.clientX,ev.clientY);
-      // 波纹时间戳必须与 shader 当前 uTime 使用同一时间轴：播放中用 lastT，待机中用慢速 idle 时间。
+    // 轻点舞台即扰动整片星海；不再依赖屏幕射线反投影，避免微信 WebView 中坐标失配。
+    if(!orbitDragged&&Math.hypot(ev.clientX-orbitDownX,ev.clientY-orbitDownY)<10){
+      // 以星海中心为扰动源，让原有海面波场整体产生柔和扩散，而不是生成独立光圈。
       const touchTime = playing ? lastT : LOOP + Math.max(0, (performance.now() - idleStartedAt) / 1000) * 0.18;
-      window.__touchRipple.set([p[0],p[1],touchTime - 0.12,1]);
+      window.__touchRipple.set([0,0,touchTime - 0.12,1]);
     }
     orbitPointer=null;
     try{orbitStage.releasePointerCapture(ev.pointerId);}catch(e){}
