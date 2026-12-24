@@ -219,6 +219,11 @@ window.ready = false;
   const FROZEN = QS.has('frozen');   // 只测性能/截图时用，不启动播放循环
 
   const canvas = document.getElementById('gl');
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    const status = document.getElementById('gStat');
+    if (status) status.textContent = 'GPU 图形上下文丢失，请关闭其他图形页面后重试';
+  });
   const gl = canvas.getContext('webgl2', {
     antialias: false,
     alpha: false,
@@ -340,6 +345,11 @@ window.ready = false;
     const fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (status !== gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteTexture(tex); gl.deleteFramebuffer(fb);
+      throw new Error('GPU 渲染目标不完整（Framebuffer 0x' + status.toString(16) + '）');
+    }
     return { fb, tex, w, h };
   }
 
@@ -360,7 +370,7 @@ window.ready = false;
     flareB = createFBO(qw, qh, true);
   }
   buildTargets();
-  await initStep(0.16, '分配渲染目标');
+  await initStep(0.18, '渲染目标分配完成');
 
   const quadVAO = gl.createVertexArray();
   gl.bindVertexArray(quadVAO);
@@ -375,6 +385,7 @@ window.ready = false;
   // Exact reference composition: deep black corners + diagonal sapphire-violet Milky Way
   // with carved dark dust lanes + crisp cosmic depth (kept dark so tree commands 100% focus!)
   // =========================================================================
+  await initStep(0.20, '编译背景着色器');
   const bgProg = makeProg(`#version 300 es
     layout(location=0) in vec2 p; out vec2 uv;
     void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }
@@ -565,6 +576,7 @@ window.ready = false;
   // 2. MASTER 10-LAYER 3D PARTICLE SHADER (~385,000 Pinpoint Crystal Particles!)
   // Explicit 3D arched sweeping pine boughs & V-shaped needle fans (NO hazy leaf quads!)
   // =========================================================================
+  await initStep(0.25, '编译粒子着色器');
   const partProg = makeProg(`#version 300 es
     precision highp float;
     layout(location=0) in vec3 aPos;
@@ -1223,6 +1235,7 @@ window.ready = false;
   // =========================================================================
   // 3. Separable 9-tap Gaussian Blur with Bright-Pass Threshold
   // =========================================================================
+  await initStep(0.31, '编译泛光着色器');
   const blurProg = makeProg(`#version 300 es
     layout(location=0) in vec2 p; out vec2 uv;
     void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }
@@ -1254,6 +1267,7 @@ window.ready = false;
   // 4. Master 1.5x Supersampled Downsample + Dual Bloom + Anamorphic Flare +
   //    ACES Filmic Tonemap + Anti-Banding Triangular Dithering! (NO blurry zoom!)
   // =========================================================================
+  await initStep(0.37, '编译最终合成着色器');
   const compProg = makeProg(`#version 300 es
     layout(location=0) in vec2 p; out vec2 uv;
     void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }
@@ -1314,7 +1328,7 @@ window.ready = false;
     }
   `);
 
-  await initStep(0.42, '编译着色器');
+  await initStep(0.42, '着色器编译完成');
 
   // =========================================================================
   // Build ~353,000 ULTRA-DENSE Pinpoint Diamond-Glitter 3D Particles (Reference-Grade Density!)
@@ -2597,7 +2611,14 @@ window.ready = false;
     play();
     bootDone();
   })();
-})();
+})().catch((err) => {
+  console.error('[Christmas Tree] 初始化失败：', err);
+  const status = document.getElementById('gStat');
+  const bar = document.getElementById('gBar');
+  if (status) status.textContent = '初始化失败：' + (err && err.message ? err.message : String(err));
+  if (bar) bar.style.width = '100%';
+  window.ready = false;
+});
 </script>
 <div style="position:fixed;left:12px;bottom:10px;z-index:30;color:rgba(255,235,200,.38);font:10px/1.5 sans-serif;letter-spacing:.08em;pointer-events:none">Based on “鎏金星河 · 圣夜织梦” · Original: github.com/scsunchen/particle-xmas-tree</div>
 <div id="personalWishCard" aria-live="polite">
