@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v39 | heavier-snow-and-gradual-snow-off -->
+  <!-- BUILD: 2026-12-25-v40 | delayed-snow-visible-control-stronger-sway -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -181,9 +181,9 @@
 
 
 /* 圣夜飘雪：独立轻量 2D 粒子层，不占用 WebGL 树的渲染通道 */
-#skySnow{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:block}
-#snowOff{position:fixed;z-index:18;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 15px;border:1px solid rgba(255,225,177,.38);border-radius:999px;background:rgba(8,13,25,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,239,211,.9);font:12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em;box-shadow:0 4px 22px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#snowOff:active{background:rgba(40,48,65,.82);transform:scale(.97)}
+#skySnow{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:block;opacity:0;transition:opacity 2.2s ease}body.snow-ready #skySnow{opacity:1}
+#snowOff{display:none;position:fixed;z-index:30;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 15px;border:1px solid rgba(255,225,177,.38);border-radius:999px;background:rgba(8,13,25,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,239,211,.9);font:12px/1.2 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.08em;box-shadow:0 4px 22px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,.82);transform:scale(.97)}
 #snowOff:disabled{opacity:.58;cursor:default}
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
@@ -1214,13 +1214,13 @@ window.ready = false;
           && (kind < 1.5 || (kind > 8.5 && kind < 9.5))) {
         float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
         float envelope = exp(-shakeAge * 1.05);
-        float waveX = sin(shakeAge * 8.2) * 0.29 * uShakeAmp * envelope;
-        float waveZ = sin(shakeAge * 7.1 + 0.8) * 0.19 * uShakeAmp * envelope;
-        float trunkWeight = (kind > 8.5 && kind < 9.5) ? 0.78 : 1.0;
+        float waveX = sin(shakeAge * 8.2) * 0.39 * uShakeAmp * envelope;
+        float waveZ = sin(shakeAge * 7.1 + 0.8) * 0.26 * uShakeAmp * envelope;
+        float trunkWeight = (kind > 8.5 && kind < 9.5) ? 0.90 : 1.0;
         float heightWeight = kind > 8.5 ? clamp((pos.y + 2.65) / 2.2, 0.0, 1.0) : h;
         pos.x += heightWeight * waveX * trunkWeight;
         pos.z += heightWeight * waveZ * trunkWeight;
-        pos.x += heightWeight * sin(shakeAge * 8.2 + 0.45) * 0.055 * uShakeAmp * envelope;
+        pos.x += heightWeight * sin(shakeAge * 8.2 + 0.45) * 0.075 * uShakeAmp * envelope;
       }
 
       vec4 clip = uVP * vec4(pos, 1.0);
@@ -2813,7 +2813,8 @@ window.ready = false;
 })();
 </script>
 
-<canvas id="skySnow" aria-hidden="true"></canvas>\n<button id="snowOff" type="button">关闭飘雪</button>
+<canvas id="skySnow" aria-hidden="true"></canvas>
+<button id="snowOff" type="button">关闭飘雪</button>
 <script>
 (function(){
   const canvas=document.getElementById('skySnow');
@@ -2821,6 +2822,7 @@ window.ready = false;
   const ctx=canvas.getContext('2d',{alpha:true});
   if(!ctx)return;
   let w=0,h=0,dpr=1,flakes=[],raf=0,last=0,wind=0,windTarget=0,windClock=0;
+  let snowStarted=false;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 密集、清晰、大小分层的雪粒子：近景大雪花，远景细雪点。
   const count=mobile?300:480;
@@ -2868,6 +2870,7 @@ window.ready = false;
     snowButton.textContent='正在收起雪花…';
   });
   function frame(ts){
+    if(!snowStarted)return;
     raf=requestAnimationFrame(frame);
     if(ts-last<20)return;
     const dt=Math.min((ts-last)/1000,.05)||.016;last=ts;windClock+=dt;
@@ -2895,10 +2898,17 @@ window.ready = false;
     ctx.filter='none';
   }
   resize();
+  const snowDelay=Math.round(14500/0.82)+3400;
+  window.setTimeout(()=>{
+    snowStarted=true;
+    document.body.classList.add('snow-ready');
+    last=0;
+    if(!document.hidden)raf=requestAnimationFrame(frame);
+  },snowDelay);
   window.addEventListener('resize',resize,{passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){cancelAnimationFrame(raf);raf=0}
-    else if(!raf){last=0;raf=requestAnimationFrame(frame)}
+    else if(snowStarted&&!raf){last=0;raf=requestAnimationFrame(frame)}
   });
   raf=requestAnimationFrame(frame);
 })();
