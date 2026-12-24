@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- v50-natural-fine-snow-particles -->
+<!-- v51-single-canvas-delicate-snow-crystals -->
 </head>
 <body>
 <div id="stage">
@@ -2871,7 +2871,6 @@ window.ready = false;
 })();
 </script>
 
-<canvas id="skySnow" aria-hidden="true"></canvas>
 <div id="shakeHint">滑动树木 · 星雪渐落</div>
 <button id="snowOff" type="button">关闭飘雪</button>
 <script>
@@ -2893,7 +2892,8 @@ window.ready = false;
       r,vy:depth<.68?rand(24,42):depth<.93?rand(38,62):rand(52,78),
       vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(3,12),
       alpha:depth<.68?rand(.28,.52):depth<.93?rand(.38,.66):rand(.3,.54),
-      rot:rand(0,Math.PI*2),spin:rand(-.22,.22),blur:depth>.93?rand(.35,.85):depth>.68?rand(.08,.28):0};
+      rot:rand(0,Math.PI*2),spin:rand(-.22,.22),crystal:depth>.82&&Math.random()<.22,
+      blur:depth>.93?rand(.35,.85):depth>.68?rand(.08,.28):0};
   }
   function resize(){
     dpr=Math.min(window.devicePixelRatio||1,1.5);w=window.innerWidth;h=window.innerHeight;
@@ -2902,22 +2902,32 @@ window.ready = false;
     flakes=Array.from({length:count},()=>makeFlake(true));
   }
   function drawFlake(f,a){
-    const radius=f.r*(.78+.22*snowLevel);
-    ctx.save();ctx.translate(f.x,f.y);ctx.globalAlpha=a;
-    // 远处是细小清晰雪点，近处是边缘柔和的微光雪粒，避免卡通六角贴图。
-    if(f.blur>.3){
+    const radius=f.r*(.82+.18*snowLevel);
+    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=a;
+    // 大部分是细小雪粒；少量近景雪晶呈六向分枝，形态克制、不做夸张卡通雪花。
+    if(f.crystal){
+      const arm=radius*1.45;
+      ctx.strokeStyle='rgba(246,250,255,.78)';
+      ctx.lineWidth=Math.max(.38,radius*.22);
+      ctx.lineCap='round';
+      for(let k=0;k<6;k++){
+        ctx.save();ctx.rotate(k*Math.PI/3);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-arm);
+        ctx.moveTo(0,-arm*.48);ctx.lineTo(-arm*.28,-arm*.72);
+        ctx.moveTo(0,-arm*.48);ctx.lineTo(arm*.28,-arm*.72);
+        ctx.stroke();ctx.restore();
+      }
+      ctx.fillStyle='rgba(255,255,255,.72)';
+      ctx.beginPath();ctx.arc(0,0,Math.max(.35,radius*.22),0,Math.PI*2);ctx.fill();
+    }else if(f.blur>.3){
       const g=ctx.createRadialGradient(0,0,0,0,0,radius*1.9);
-      g.addColorStop(0,'rgba(255,255,255,.92)');
-      g.addColorStop(.34,'rgba(238,244,255,.48)');
+      g.addColorStop(0,'rgba(255,255,255,.82)');
+      g.addColorStop(.38,'rgba(238,244,255,.38)');
       g.addColorStop(1,'rgba(220,232,255,0)');
       ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,radius*1.9,0,Math.PI*2);ctx.fill();
     }else{
-      ctx.fillStyle='rgba(245,249,255,.92)';
+      ctx.fillStyle='rgba(245,249,255,.9)';
       ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
-      if(radius>1.7){
-        ctx.globalAlpha=a*.28;ctx.fillStyle='rgba(255,255,255,1)';
-        ctx.beginPath();ctx.arc(-radius*.22,-radius*.2,radius*.32,0,Math.PI*2);ctx.fill();
-      }
     }
     ctx.restore();
   }
