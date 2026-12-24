@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- v51-single-canvas-delicate-snow-crystals -->
+<!-- v52-brighter-snow-and-zoom-light-fix -->
 </head>
 <body>
 <div id="stage">
@@ -2409,9 +2409,9 @@ window.ready = false;
         gl.uniform1f(U(partProg, 'uTap' + i + 'Active'), tap.active);
       }
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
-      const zoomForTreeLight = clamp((window.__userOrbit && window.__userOrbit.zoom) || 1.0, 0.62, 1.8);
-      const treeLightScale = 1.0 - 0.82 * smoothstep(1.0, 0.62, zoomForTreeLight);
-      gl.uniform1f(U(partProg, 'uTreeLightScale'), treeLightScale);
+      // 放大时 zoom < 1（相机靠近）；树体亮度不应随放大衰减，保持完整发光。
+      // 远景也不再压暗树体，避免相机缩放方向与亮度控制相互误判。
+      gl.uniform1f(U(partProg, 'uTreeLightScale'), 1.0);
       gl.drawArrays(gl.POINTS, 0, count);
     }
 
@@ -2883,7 +2883,7 @@ window.ready = false;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 高密度细雪：以微小、半透明的雪粒为主，少量近景柔焦雪点拉开空间层次。
-  const count=mobile?360:560;
+  const count=mobile?520:760;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
@@ -2891,7 +2891,7 @@ window.ready = false;
     return {x:rand(-24,w+24),y:initial?rand(-h,h):rand(-70,-12),depth,birth:Math.random(),
       r,vy:depth<.68?rand(24,42):depth<.93?rand(38,62):rand(52,78),
       vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(3,12),
-      alpha:depth<.68?rand(.28,.52):depth<.93?rand(.38,.66):rand(.3,.54),
+      alpha:depth<.68?rand(.62,.82):depth<.93?rand(.68,.9):rand(.56,.78),
       rot:rand(0,Math.PI*2),spin:rand(-.22,.22),crystal:depth>.82&&Math.random()<.22,
       blur:depth>.93?rand(.35,.85):depth>.68?rand(.08,.28):0};
   }
@@ -2920,14 +2920,20 @@ window.ready = false;
       ctx.fillStyle='rgba(255,255,255,.72)';
       ctx.beginPath();ctx.arc(0,0,Math.max(.35,radius*.22),0,Math.PI*2);ctx.fill();
     }else if(f.blur>.3){
-      const g=ctx.createRadialGradient(0,0,0,0,0,radius*1.9);
-      g.addColorStop(0,'rgba(255,255,255,.82)');
-      g.addColorStop(.38,'rgba(238,244,255,.38)');
+      const glow=radius*2.25;
+      const g=ctx.createRadialGradient(0,0,0,0,0,glow);
+      g.addColorStop(0,'rgba(255,255,255,1)');
+      g.addColorStop(.22,'rgba(245,250,255,.78)');
+      g.addColorStop(.58,'rgba(224,238,255,.24)');
       g.addColorStop(1,'rgba(220,232,255,0)');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,radius*1.9,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,glow,0,Math.PI*2);ctx.fill();
     }else{
-      ctx.fillStyle='rgba(245,249,255,.9)';
-      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,1)';
+      ctx.beginPath();ctx.arc(0,0,Math.max(radius,.7),0,Math.PI*2);ctx.fill();
+      if(radius>1.5){
+        ctx.globalAlpha=a*.42;ctx.fillStyle='rgba(255,255,255,1)';
+        ctx.beginPath();ctx.arc(-radius*.2,-radius*.22,radius*.28,0,Math.PI*2);ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -2959,7 +2965,7 @@ window.ready = false;
     if(fadeSnow){
       snowLevel=Math.max(0,snowLevel-dt/5.2);
       if(snowLevel<=0){ctx.clearRect(0,0,w,h);canvas.style.display='none';if(snowButton)snowButton.textContent='飘雪已关闭';cancelAnimationFrame(raf);raf=0;return;}
-    }else snowLevel=Math.min(1,snowLevel+dt/14);
+    }else snowLevel=Math.min(1,snowLevel+dt/5.5);
     if(windClock>2.8){windClock=0;windTarget=rand(-22,22);}
     wind+=(windTarget-wind)*Math.min(1,dt*.20);ctx.clearRect(0,0,w,h);
     for(const f of flakes){
