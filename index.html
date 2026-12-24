@@ -2144,7 +2144,7 @@ window.ready = false;
 
   window.render = function(t) {
     lastT = t;
-    const cam = fitCamera(getCamera(t), W / H);
+    const cam = fitCamera(getCamera(Math.min(t, LOOP)), W / H);
     const vp = mulMat(perspective(cam.fov * Math.PI / 180, W / H, 0.1, 140), lookAt(cam.eye, cam.center, cam.up));
 
     // Exact 117.2 BPM beat pulse matching Snigellin - Sakura Tears (0.512s/beat, silent breath 6.3-7.98s, huge Drop @ 8.0s!)
@@ -2248,7 +2248,7 @@ window.ready = false;
     gl.uniform1f(U(compProg, 'uTime'), t);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    updateTypography(t);
+    updateTypography(Math.min(t, LOOP));
     // 母带模式才等 GPU 落地；播放时 glFinish 会打断 CPU/GPU 流水，直接造成掉帧
     if (CAPTURE) gl.finish();
   };
@@ -2355,9 +2355,20 @@ window.ready = false;
       playing = false;
       if (audioEl) { audioEl.pause(); try { audioEl.currentTime = 0; } catch(e) {} }
       const rb = document.getElementById('replayBtn'); if (rb) rb.classList.add('show');
+      // 主剧情只播一遍；结束后保持镜头和祝福不动，让树上的粒子、星光与星云继续轻柔流动。
+      idleStartedAt = ts;
+      requestAnimationFrame(idleFrame);
       return;
     }
     requestAnimationFrame(frame);
+  }
+
+  let idleStartedAt = 0;
+  function idleFrame(ts) {
+    if (playing) return;
+    const idleTime = Math.max(0, (ts - idleStartedAt) / 1000) * 0.18;
+    window.render(LOOP + idleTime);
+    requestAnimationFrame(idleFrame);
   }
 
   function play() {
