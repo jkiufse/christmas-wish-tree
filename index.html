@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v49 | tree-light-output-control-and-higher-shake-threshold -->
+  <!-- BUILD: 2026-12-25-v53 | restore-original-tree-light-and-bright-dense-snow -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -189,7 +189,7 @@ body.snow-ready #snowOff{display:block}#snowOff:active{background:rgba(40,48,65,
 @media(max-width:700px){#snowOff{font-size:11px;padding:9px 12px;right:12px}#shakeHint{font-size:10px;max-width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){#skySnow{display:none}#snowOff{display:none}}
 </style>
-<!-- v52-brighter-snow-and-zoom-light-fix -->
+<!-- v53-restore-tree-light-dense-bright-snow -->
 </head>
 <body>
 <div id="stage">
@@ -606,7 +606,6 @@ window.ready = false;
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
     uniform float uTapRate;
-    uniform float uTreeLightScale; // 拉远时降低树体粒子整体发光输出，不改变背景与星海
     uniform float uShakeTime; uniform float uShakeAmp;
     uniform float uTap0X; uniform float uTap0Z; uniform float uTap0Time; uniform float uTap0Active;
     uniform float uTap1X; uniform float uTap1Z; uniform float uTap1Time; uniform float uTap1Active;
@@ -1229,12 +1228,6 @@ window.ready = false;
       vec4 clip = uVP * vec4(pos, 1.0);
       gl_Position = clip;
       float dist = max(clip.w, 0.38);
-      // 树体使用加法混合并参与 HDR bloom；仅压高亮不足以抑制远景累积，因此衰减树体全部发光输出。
-      // 树枝、缎带、冠星、装饰环、树干与内部光雾一起控制；星海/背景/烟花不受影响。
-      float treeKindMask = (kind < 2.5 || (kind > 4.5 && kind < 7.5)
-                         || (kind > 8.5 && kind < 9.5)
-                         || (kind > 9.5 && kind < 12.5)) ? 1.0 : 0.0;
-      col *= mix(1.0, uTreeLightScale, treeKindMask);
       vCol = col;
       vKind = kind;
       vAlpha = alpha;
@@ -2409,9 +2402,7 @@ window.ready = false;
         gl.uniform1f(U(partProg, 'uTap' + i + 'Active'), tap.active);
       }
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
-      // 放大时 zoom < 1（相机靠近）；树体亮度不应随放大衰减，保持完整发光。
-      // 远景也不再压暗树体，避免相机缩放方向与亮度控制相互误判。
-      gl.uniform1f(U(partProg, 'uTreeLightScale'), 1.0);
+      // 保留原始粒子颜色与 HDR bloom 输出，不再按缩放距离压低树体亮度。
       gl.drawArrays(gl.POINTS, 0, count);
     }
 
@@ -2883,15 +2874,15 @@ window.ready = false;
   let snowStarted=false,snowLevel=0,fadeSnow=false;
   const mobile=matchMedia('(max-width:700px)').matches;
   // 高密度细雪：以微小、半透明的雪粒为主，少量近景柔焦雪点拉开空间层次。
-  const count=mobile?520:760;
+  const count=mobile?1100:1600;
   const rand=(a,b)=>a+Math.random()*(b-a);
   function makeFlake(initial){
     const depth=Math.random();
-    const r=depth<.68?rand(.42,1.15):depth<.93?rand(1.15,2.05):rand(2.05,3.15);
+    const r=depth<.68?rand(.62,1.45):depth<.93?rand(1.35,2.35):rand(2.2,3.6);
     return {x:rand(-24,w+24),y:initial?rand(-h,h):rand(-70,-12),depth,birth:Math.random(),
       r,vy:depth<.68?rand(24,42):depth<.93?rand(38,62):rand(52,78),
       vx:rand(-5,5),phase:rand(0,Math.PI*2),sway:rand(3,12),
-      alpha:depth<.68?rand(.62,.82):depth<.93?rand(.68,.9):rand(.56,.78),
+      alpha:depth<.68?rand(.88,1):depth<.93?rand(.9,1):rand(.82,.98),
       rot:rand(0,Math.PI*2),spin:rand(-.22,.22),crystal:depth>.82&&Math.random()<.22,
       blur:depth>.93?rand(.35,.85):depth>.68?rand(.08,.28):0};
   }
@@ -2907,7 +2898,7 @@ window.ready = false;
     // 大部分是细小雪粒；少量近景雪晶呈六向分枝，形态克制、不做夸张卡通雪花。
     if(f.crystal){
       const arm=radius*1.45;
-      ctx.strokeStyle='rgba(246,250,255,.78)';
+      ctx.strokeStyle='rgba(255,255,255,1)';
       ctx.lineWidth=Math.max(.38,radius*.22);
       ctx.lineCap='round';
       for(let k=0;k<6;k++){
@@ -2917,7 +2908,7 @@ window.ready = false;
         ctx.moveTo(0,-arm*.48);ctx.lineTo(arm*.28,-arm*.72);
         ctx.stroke();ctx.restore();
       }
-      ctx.fillStyle='rgba(255,255,255,.72)';
+      ctx.fillStyle='rgba(255,255,255,1)';
       ctx.beginPath();ctx.arc(0,0,Math.max(.35,radius*.22),0,Math.PI*2);ctx.fill();
     }else if(f.blur>.3){
       const glow=radius*2.25;
@@ -2941,7 +2932,7 @@ window.ready = false;
   function beginSnow(){
     if(snowStarted&&!fadeSnow)return;
     // 关闭过的雪景允许再次由滑动触发；恢复画布与按钮状态。
-    fadeSnow=false;snowStarted=true;snowLevel=.025;
+    fadeSnow=false;snowStarted=true;snowLevel=.12;
     canvas.style.display='block';
     if(snowButton){snowButton.disabled=false;snowButton.textContent='关闭飘雪';}
     document.body.classList.add('snow-ready');
@@ -2965,9 +2956,9 @@ window.ready = false;
     if(fadeSnow){
       snowLevel=Math.max(0,snowLevel-dt/5.2);
       if(snowLevel<=0){ctx.clearRect(0,0,w,h);canvas.style.display='none';if(snowButton)snowButton.textContent='飘雪已关闭';cancelAnimationFrame(raf);raf=0;return;}
-    }else snowLevel=Math.min(1,snowLevel+dt/5.5);
+    }else snowLevel=Math.min(1,snowLevel+dt/2.8);
     if(windClock>2.8){windClock=0;windTarget=rand(-22,22);}
-    wind+=(windTarget-wind)*Math.min(1,dt*.20);ctx.clearRect(0,0,w,h);
+    wind+=(windTarget-wind)*Math.min(1,dt*.20);ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
     for(const f of flakes){
       f.phase+=dt*1.35;f.rot+=f.spin*dt;f.y+=f.vy*dt*(.55+.45*snowLevel);
       f.x+=(f.vx+wind*f.depth+Math.sin(f.phase+f.y*.009)*f.sway)*dt;
@@ -2977,7 +2968,7 @@ window.ready = false;
       const shimmer=.91+.09*Math.sin(ts*.0012+f.phase);ctx.filter=f.blur?'blur('+f.blur+'px)':'none';
       drawFlake(f,f.alpha*shimmer*snowLevel);
     }
-    ctx.filter='none';
+    ctx.filter='none';ctx.globalCompositeOperation='source-over';
   }
   resize();
   // 雪不再按时间自动启动；手机摇晃或快速划动树木时才开始。
