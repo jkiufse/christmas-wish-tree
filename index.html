@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-24-v50 | unconditional-star-sea-shader-test -->
+  <!-- BUILD: 2026-12-24-v51 | scalar-tap-uniform-diagnostic -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -589,6 +589,7 @@ window.ready = false;
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
     uniform vec4 uTouchRipple;
+    uniform float uTapPulse; // independent scalar tap signal for interaction verification
     out vec3 vCol;
     out float vKind;
     out float vAlpha;
@@ -782,11 +783,12 @@ window.ready = false;
         alpha = vis * (0.78 + 0.22 * sin(uTime * 3.4 + phase * 58.0));
         sz *= (1.14 + innerCarpet * 0.16 + crest * 0.24 + totalRing * 0.58);
 
-        // TEMP shader-path diagnostic: bypass touch uniforms entirely.
-        // If this branch is live, the star-sea must be visibly rose-gold at all times.
-        pos.y += 0.30;
-        col = mix(col, vec3(1.0, 0.12, 0.48), 0.92);
-        sz *= 1.45;
+        // TEMP diagnostic: use a dedicated scalar uniform, independent of uTouchRipple vec4.
+        if (uTapPulse > 0.5) {
+          pos.y += 0.30;
+          col = mix(col, vec3(1.0, 0.12, 0.48), 0.92);
+          sz *= 1.45;
+        }
       }
 
       // -------------------------------------------------------------------
@@ -2302,6 +2304,7 @@ window.ready = false;
       gl.uniform1f(U(partProg, 'uTD'), TD);
       gl.uniform1f(U(partProg, 'uTW'), T_SPIRAL);
       gl.uniform4fv(U(partProg, 'uTouchRipple'), window.__touchRipple || new Float32Array([0,0,-100,0]));
+      gl.uniform1f(U(partProg, 'uTapPulse'), window.__tapPulse || 0);
       gl.uniform1f(U(partProg, 'uReflect'), reflect);
       gl.drawArrays(gl.POINTS, 0, count);
     }
@@ -2515,6 +2518,7 @@ window.ready = false;
   let orbitLastX = 0, orbitLastY = 0, orbitDownX = 0, orbitDownY = 0, orbitDragged = false;
   orbitStage.style.touchAction = 'none';
   window.__touchRipple = new Float32Array([0,0,-100,0]);
+  window.__tapPulse = 0;
   orbitStage.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('#hint')) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
@@ -2543,6 +2547,7 @@ window.ready = false;
       const touchTime = playing ? lastT : LOOP + Math.max(0, (performance.now() - idleStartedAt) / 1000) * 0.18;
       // Start the traveling wave just after its soft fade-in, including in the slow idle timeline.
       window.__touchRipple.set([0,0,touchTime - 0.48,1]);
+      window.__tapPulse = 1;
       // Temporary visible diagnostic: confirms that a tap reaches the interaction handler.
       let tapDebug = document.getElementById('tapDebug');
       if (!tapDebug) {
