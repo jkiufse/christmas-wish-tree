@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v79 | crown-matte-no-glow-and-lower-output -->
+  <!-- BUILD: 2026-12-25-v80 | bow-size-and-crown-output-020 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1380,7 +1380,7 @@ window.ready = false;
         float micro = (exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 5.5) + exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 5.5)) * 0.22;
         shape = core + glow + micro;
       }
-      float crownOutput = (vKind > 12.5 && vKind < 13.5) ? 0.12 : 1.0;
+      float crownOutput = (vKind > 12.5 && vKind < 13.5) ? 0.20 : 1.0;
       fragColor = vec4(vCol * shape * vAlpha * crownOutput, 1.0);
     }
   `);
@@ -1492,8 +1492,9 @@ window.ready = false;
     // Crown topper: reduce actual model dimensions and particle footprint, not just a size multiplier.
     if (kind > 12.5 && kind < 13.5) {
       // Shrink the complete topper around the tree tip, including the bow and its tails.
-      x *= 0.48;
-      y = topY + (y - topY) * 0.48;
+      const crownXYScale = kind > 13.1 ? 0.66 : 0.48;
+      x *= crownXYScale;
+      y = topY + (y - topY) * crownXYScale;
       z *= 0.68;
       r *= 0.58; g *= 0.58; b *= 0.58;
       size *= 0.42;
@@ -1870,14 +1871,14 @@ window.ready = false;
           highlight ? bowLight[0] : bowRed[0],
           highlight ? bowLight[1] : bowRed[1],
           highlight ? bowLight[2] : bowRed[2],
-          0.042 + rng() * 0.010, 13.0, 0.0);
+          0.042 + rng() * 0.010, 13.2, 0.0);
       }
     }
     for (let j = 0; j < 48; j++) {
       const t = j / 47;
       pushP(side * (0.10 + 0.29 * t),
         topY + bowY + 0.12 * Math.sin(t * Math.PI) * (side > 0 ? 1 : -1),
-        0.315, 0.72, 0.075, 0.10, 0.050, 13.0, 0.0);
+        0.315, 0.72, 0.075, 0.10, 0.050, 13.2, 0.0);
     }
   }
   // Two curved, tapered hanging satin tails with brighter rolled edges.
@@ -1897,7 +1898,7 @@ window.ready = false;
           edge ? bowLight[0] : bowRed[0],
           edge ? bowLight[1] : bowRed[1],
           edge ? bowLight[2] : bowRed[2],
-          0.038 + rng() * 0.010, 13.0, 0.0);
+          0.038 + rng() * 0.010, 13.2, 0.0);
       }
     }
   }
@@ -1911,7 +1912,7 @@ window.ready = false;
       front ? bowLight[0] : bowDark[0],
       front ? bowLight[1] : bowDark[1],
       front ? bowLight[2] : bowDark[2],
-      0.050 + rng() * 0.012, 13.0, 0.0);
+      0.050 + rng() * 0.012, 13.2, 0.0);
   }
 
   // Layer 7 (Kind 6): 36,000 OPULENT IMPERIAL GILDED ASTROLABE STAR-RINGS + SLEEK JEWEL GEMS + WAKES + CORE!
