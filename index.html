@@ -167,6 +167,16 @@
 #personalWishCard .pw-message{font-size:clamp(17px,3.4vw,27px);line-height:1.8;letter-spacing:.08em}
 #personalWishCard .pw-from{font-size:clamp(11px,1.8vw,14px);letter-spacing:.28em;color:rgba(255,224,177,.78);margin-top:15px}
 @media(max-width:700px){#personalWishCard{bottom:clamp(76px,13vh,120px);width:86vw}#personalWishCard .pw-message{font-size:clamp(15px,4vw,19px);line-height:1.9}}
+
+/* 轻触星光：点按时在触点绽放一圈细金色星芒 */
+#touchSpark{position:fixed;left:0;top:0;width:0;height:0;z-index:40;pointer-events:none}
+.touch-spark{position:absolute;width:8px;height:8px;border:1px solid rgba(255,232,184,.95);border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;animation:sparkBloom 1.25s ease-out forwards;box-shadow:0 0 14px rgba(255,218,135,.8),inset 0 0 8px rgba(255,255,255,.8)}
+.touch-spark:before,.touch-spark:after{content:"";position:absolute;left:50%;top:50%;background:linear-gradient(90deg,transparent,rgba(255,239,199,.95),transparent);transform:translate(-50%,-50%);border-radius:100%}
+.touch-spark:before{width:58px;height:1px}
+.touch-spark:after{width:1px;height:58px;background:linear-gradient(180deg,transparent,rgba(255,239,199,.95),transparent)}
+@keyframes sparkBloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:1}75%{opacity:.72}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+#interactionHint{position:fixed;z-index:16;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font:11px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.22em;color:rgba(255,231,190,.55);text-shadow:0 1px 10px #000;pointer-events:none;white-space:nowrap;opacity:0;animation:hintFade 5s ease 3s forwards}
+@keyframes hintFade{0%{opacity:0}20%{opacity:.9}75%{opacity:.7}100%{opacity:0}}
 </style>
 <!-- pages-redeploy-2026-12-24 -->
 </head>
@@ -184,6 +194,7 @@
   <div class="tag-bottom" id="elTag">CRYSTAL GOLD · 3D PARTICLE EDITION</div>
 </div>
 </div>
+<div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">轻触屏幕 · 点亮一颗星</div>
 <audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" loop preload="auto" playsinline webkit-playsinline></audio>
 <button id="hint">🔊 点击开启声音</button>
 <div id="boot">
@@ -2289,9 +2300,11 @@ window.ready = false;
     setTimeout(() => bootEl.remove(), 900);
   }
 
+  // 整体节奏放慢约 18%，音画保持同步。
+  const PLAYBACK_RATE = 0.82;
   function nowT() {
     if (audioEl && !audioEl.paused && audioEl.readyState >= 2) return audioEl.currentTime % LOOP;
-    return (performance.now() - t0) / 1000 % LOOP;
+    return ((performance.now() - t0) / 1000 * PLAYBACK_RATE) % LOOP;
   }
 
   /* ---------------- 尺寸/质量切换 ---------------- */
@@ -2351,6 +2364,7 @@ window.ready = false;
   let soundOn = false;
   function startSilent() {
     if (!audioEl || MUTE) return;
+    audioEl.playbackRate = PLAYBACK_RATE;
     audioEl.muted = true;
     const p = audioEl.play();
     if (p && p.then) {
@@ -2360,6 +2374,7 @@ window.ready = false;
   }
   function unmute() {
     if (!audioEl || MUTE || soundOn) return;
+    audioEl.playbackRate = PLAYBACK_RATE;
     soundOn = true;
     audioEl.muted = false;
     try { audioEl.volume = 1; } catch (e) {}
@@ -2381,6 +2396,17 @@ window.ready = false;
   });
 
   if (!CAPTURE && !FROZEN) {
+
+  // 触屏/鼠标轻点会出现一枚短暂星芒，不影响主画布的绘制与拖动。
+  const sparkLayer = document.getElementById('touchSpark');
+  let lastSparkAt = 0;
+  document.addEventListener('pointerdown', (ev) => {
+    if (!sparkLayer || ev.target.closest('#hint')) return;
+    const now = performance.now(); if (now - lastSparkAt < 180) return; lastSparkAt = now;
+    const s = document.createElement('i'); s.className = 'touch-spark';
+    s.style.left = ev.clientX + 'px'; s.style.top = ev.clientY + 'px';
+    sparkLayer.appendChild(s); s.addEventListener('animationend', () => s.remove(), {once:true});
+  }, {passive:true});
     if (hintEl) hintEl.addEventListener('click', (e) => { e.stopPropagation(); unmute(); });
     document.addEventListener('pointerdown', () => { if (!soundOn) unmute(); }, { passive: true });
     document.addEventListener('touchstart', () => { if (!soundOn) unmute(); }, { passive: true });
@@ -2492,7 +2518,7 @@ window.ready = false;
   document.getElementById('pwMessage').textContent=wish||'愿这个圣诞，有温暖相伴。';
   document.getElementById('pwFrom').textContent=from?'— '+from+' —':'';
   // 主动画先完整播放，再让祝福缓缓浮现。
-  window.setTimeout(()=>card.classList.add('visible'),14500);
+  window.setTimeout(()=>card.classList.add('visible'),Math.round(14500/0.82));
 })();
 </script>
 </body>
