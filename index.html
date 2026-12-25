@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v91 | synchronized crystal, water, snow and fireworks effects -->
+  <!-- BUILD: 2026-12-25-v92 | synchronized crystal, water, snow and fireworks effects -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -401,7 +401,7 @@ window.ready = false;
     if (MUTE || CAPTURE || FROZEN) return;
     const audio = document.getElementById('bgm');
     // Leave headroom for a burst over the loudest vocals.
-    try { audio.volume = 0.68; } catch {}
+    try { audio.volume = 0.612; } catch {}
     const button = document.getElementById('hint');
     const cover = document.getElementById('boot');
     const enter = document.getElementById('enterTree');
