@@ -95,35 +95,35 @@
   }
   /* Letter D: the signature sits alongside the larger second line. */
   .title-block {
-    position:absolute; left:5vw; top:32%; width:35vw;
-    font-size:min(2.65vw,5vh); line-height:1.45; white-space:nowrap;
-    color:#fff3dc; text-shadow:0 2px 14px #060402,0 0 34px #f6bb563d;
+    position:absolute; left:3vw; top:35%; width:37vw;
+    font-size:min(2.32vw,4.2vh); text-align:center; line-height:1.68;
+    white-space:nowrap; color:#fff3dc; letter-spacing:.13em;
+    text-shadow:0 2px 12px #030207,0 0 22px #ffcc894d;
   }
   .title-block > *, #elEyebrow {opacity:0}
-  #elLine1 {font-size:.68em; color:#f4d49b; letter-spacing:.14em; margin-bottom:.4em}
-  #elLine2 {font-size:1em; letter-spacing:.055em; font-weight:400}
-  #elSub {display:block; width:4.15em; margin:.28em 0 0 auto; color:#efd097}
+  #elLine1,#elLine2 {padding-left:.13em}
+  .end-mark {display:inline-block;width:0;text-align:left;vertical-align:baseline}
+  #elLine2 {color:#ffe2ae}
+  #elSub {display:block;width:10em;margin:.52em auto 0;color:#efd097;letter-spacing:normal}
   #elEyebrow {position:absolute; width:35vw; left:4.5vw; top:13%; color:#f6d499;
     filter:drop-shadow(0 0 5px #ffd88488)}
-  #elRule {transform-origin:left center}
+  #elRule {transform-origin:center;transform-box:fill-box}
   #overlay:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040308b8,transparent 49%);
     opacity:0;transition:opacity 1s}
   #overlay.letter:before {opacity:1}
   @media (max-aspect-ratio: 5/4) {
-    .title-block {left:7vw;top:auto;width:86vw;bottom:max(8.2vh,calc(env(safe-area-inset-bottom) + 58px));
-      font-size:min(4.90vw,5.35vh)}
-    #elLine1 {font-size:.69em; margin-bottom:.3em}
-    #elSub {position:absolute;right:0;bottom:-.13em;width:4.1em;margin:0}
+    .title-block {left:5vw;top:auto;width:90vw;bottom:max(6.5vh,calc(env(safe-area-inset-bottom) + 46px));
+      font-size:min(5.55vw,4.1vh,32px)}
     #elEyebrow {left:6vw;top:max(8vh,calc(env(safe-area-inset-top) + 52px));width:88vw}
     #overlay:before {background:linear-gradient(0deg,#040308e0 0%,#05040bc9 16%,transparent 29%)}
   }
   @media (max-aspect-ratio:5/4) and (min-aspect-ratio:4/5) {
-    .title-block {bottom:max(6vh,calc(env(safe-area-inset-bottom) + 54px));font-size: min(4.9vw,4.65vh)}
+    .title-block {bottom:max(6vh,calc(env(safe-area-inset-bottom) + 54px));font-size: min(5.1vw,3.7vh)}
     #elEyebrow {top:3%;width:66vw;left:5vw}
   }
   @media (max-aspect-ratio:5/4) and (max-height:590px) {
     #elEyebrow {width:56vw;top:8%;left:3vw}
-    .title-block {font-size:min(4.1vh,4.9vw)}
+    .title-block {font-size:min(3.7vh,5vw)}
   }
   .credit {position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:12px;z-index:18;
     color:#eed7b6a8;font:12px/1.6 sans-serif}
@@ -184,11 +184,15 @@ body.snow-ready #snowOff{display:block}
     </g>
   </svg>
   <div class="title-block">
-    <div id="elLine1">愿你钱包越来越鼓，</div>
-    <div id="elLine2">身材越来越瘦。</div>
-    <svg id="elSub" viewBox="0 0 205 143" role="img" aria-label="To：莹糕">
-      <text fill="currentColor" font-family="Baskerville, Georgia, Times New Roman, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif" font-size="54" font-style="italic"><tspan x="9" y="45">To：</tspan><tspan x="75" y="105">莹糕</tspan></text>
-      <path id="elRule" d="M8 133 C98 117 230 117 172 134 Q138 145 161 142" stroke="currentColor" stroke-width="1.4" fill="none"/>
+    <div id="elLine1">愿你钱包越来越鼓<span class="end-mark">，</span></div>
+    <div id="elLine2">身材越来越瘦<span class="end-mark">。</span></div>
+    <svg id="elSub" viewBox="0 0 300 38" role="img" aria-label="To：莹糕">
+      <g id="elRule" fill="currentColor">
+        <path d="M6 19L82 18.4V19.6Z M294 19L218 18.4V19.6Z"/>
+        <path d="M90 14Q90 19 94 19Q90 19 90 24Q90 19 86 19Q90 19 90 14 M210 14Q210 19 214 19Q210 19 210 24Q210 19 206 19Q210 19 210 14"/>
+      </g>
+      <text fill="currentColor" font-size="23" font-family="Baskerville,Georgia,Times New Roman,serif" font-style="italic" x="104" y="26">To:</text>
+      <text fill="currentColor" font-size="21" font-family="'Songti SC',STSong,'Noto Serif CJK SC',serif" letter-spacing="4" x="144" y="26">莹糕</text>
     </svg>
   </div>
 </div>
