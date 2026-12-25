@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v89 | start music immediately before WebGL boot -->
+  <!-- BUILD: 2026-12-25-v90 | start the tree with audible music or a single invitation -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -39,6 +39,17 @@
     font: 300 15px/1.6 "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
     opacity: 1; transition: opacity 0.75s ease;
   }
+  #boot.waiting .g-bar, #boot.waiting .g-stat { display:none }
+  #boot.waiting { cursor:pointer }
+  #boot:not(.waiting) .entry { display:none }
+  #enterTree {
+    font: 500 16px/1.5 "PingFang SC",sans-serif; letter-spacing:.15em;
+    color:#33200e; padding:13px 29px; border-radius:40px; border:1px solid #ffebba;
+    background:linear-gradient(115deg,#d8ad60,#ffeac2,#ebc079);
+    box-shadow:0 0 36px #e6b04b30; cursor:pointer;
+  }
+  #silentTree {display:block; margin:10px auto 0; padding:9px 16px; background:none;
+    color:#c7b899; border:none; font:13px/1.5 sans-serif; cursor:pointer;}
   #boot.done { opacity: 0; pointer-events: none; }
   .gate-inner {
     display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -218,6 +229,10 @@ body.snow-ready #snowOff{display:block}
     <div class="g-sub">鎏金星河 · 3D PARTICLE</div>
     <div class="g-bar"><i id="gBar"></i></div>
     <div class="g-stat" id="gStat">正在铺开星河 · 0%</div>
+    <div class="entry">
+      <button id="enterTree" type="button">♫ 轻触点亮圣诞树</button>
+      <button id="silentTree" type="button">静音进入</button>
+    </div>
   </div>
 </div>
 <script>
@@ -236,6 +251,17 @@ window.ready = false;
     if (MUTE || CAPTURE || FROZEN) return;
     const audio = document.getElementById('bgm');
     const button = document.getElementById('hint');
+    const cover = document.getElementById('boot');
+    const enter = document.getElementById('enterTree');
+    const silent = document.getElementById('silentTree');
+    let proceed, readyForEntry = false, entered = false;
+    const entry = new Promise(resolve => { proceed = resolve; });
+    function accept() {
+      if (!readyForEntry || entered || document.hidden) return;
+      entered = true;
+      cover.style.pointerEvents = 'none';
+      proceed();
+    }
     let enabled = true;
     let attempt = 0;
     function update() {
@@ -243,7 +269,8 @@ window.ready = false;
       button.textContent = on ? '♫ 音乐开' : '♫ 开启音乐';
       button.setAttribute('aria-pressed', String(on));
       button.setAttribute('aria-label', on ? '关闭背景音乐' : '开启背景音乐');
-      button.classList.add('show');
+      if (on) accept();
+      if (entered) button.classList.add('show');
     }
     async function start() {
       if (!enabled || document.hidden || !audio.paused) return;
@@ -256,7 +283,8 @@ window.ready = false;
         if (current !== attempt || document.hidden) return;
         if (audio.error) {
           button.textContent = '音乐加载失败，点击重试';
-          button.classList.add('show');
+          enter.textContent = '音乐加载失败，轻触重试';
+          if (entered) button.classList.add('show');
           return;
         }
       }
@@ -280,11 +308,22 @@ window.ready = false;
       }
     });
     function unlock(event) {
-      if (event.target !== button && !audio.error) start();
+      if (event.target === silent || event.target === button || event.target === enter) return;
+      if (!audio.error) start();
     }
     for (const name of ['pointerdown','touchend','click','keydown']) {
       document.addEventListener(name, unlock, {passive:true});
     }
+    enter.addEventListener('click', () => {
+      if (audio.error) audio.load();
+      start();
+    });
+    silent.addEventListener('click', () => {
+      enabled = false;
+      pause();
+      accept();
+      update();
+    });
     document.addEventListener('WeixinJSBridgeReady', start);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pause();
@@ -294,8 +333,14 @@ window.ready = false;
     window.addEventListener('pageshow', start);
     // Begin at initial document parse, before WebGL setup and shader warm-up.
     start();
+    return () => {
+      readyForEntry = true;
+      if (!audio.paused && audio.readyState >= 3 && !document.hidden) update();
+      if (!entered) cover.classList.add('waiting');
+      return entry;
+    };
   }
-  setupMusic();
+  const awaitMusic = setupMusic();
 
   const canvas = document.getElementById('gl');
   canvas.addEventListener('webglcontextlost', (event) => {
@@ -3134,7 +3179,9 @@ window.ready = false;
     await nextPaint();
     if (CAPTURE) { bootDone(); return; }
     if (FROZEN) { bootDone(); return; }
+    if (awaitMusic) await awaitMusic();
     play();
+    window.dispatchEvent(new Event('tree-start'));
     bootDone();
   })();
 })().catch((err) => {
@@ -3164,7 +3211,7 @@ window.ready = false;
   document.getElementById('pwMessage').textContent=wish||'愿这个圣诞，有温暖相伴。';
   document.getElementById('pwFrom').textContent=from?'— '+from+' —':'';
   // 主动画先完整播放，再让祝福缓缓浮现。
-  window.setTimeout(()=>{card.classList.add('visible');document.body.classList.add('wish-ready');},Math.round(14500/0.82));
+  window.addEventListener('tree-start',()=>window.setTimeout(()=>{card.classList.add('visible');document.body.classList.add('wish-ready');},Math.round(14500/0.82)),{once:true});
 })();
 </script>
 
