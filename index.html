@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v87 | crown reveal at tree completion, crystal glow and fitted tap target -->
+  <!-- BUILD: 2026-12-25-v88 | Christmas BGM, sound on by default -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -67,14 +67,14 @@
   }
   .g-stat { font-size: clamp(10px, 2.7vw, 12px); letter-spacing: 0.2em; color: rgba(235, 220, 190, 0.46); min-height: 1.2em; }
   #hint {
-    position: fixed; z-index: 15;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: max(16px, env(safe-area-inset-bottom));
-    font: 300 13px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
-    letter-spacing: 0.16em; color: rgba(240, 220, 180, 0.8);
-    border: 1px solid rgba(235, 210, 160, 0.32); border-radius: 999px;
-    padding: 9px 16px; cursor: pointer; background: rgba(10, 10, 14, 0.55);
-    backdrop-filter: blur(6px); display: none;
+    position: fixed; z-index: 31;
+    right: max(12px,env(safe-area-inset-right));
+    top: max(12px,env(safe-area-inset-top));
+    font: 12px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;
+    letter-spacing: .08em; color: rgba(255,239,211,.90);
+    border: 1px solid rgba(255,225,177,.32); border-radius: 999px;
+    padding: 9px 13px; cursor: pointer; background: rgba(8,13,25,.55);
+    backdrop-filter: blur(8px); display: none;
   }
   #hint.show { display: block; }
   #overlay {
@@ -209,8 +209,8 @@ body.snow-ready #snowOff{display:block}
 </div>
 <canvas id="skySnow" aria-hidden="true"></canvas>
 <div id="touchSpark" aria-hidden="true"></div><div id="interactionHint">拖动调整视角 · 滚轮缩放</div>
-<audio id="bgm" src="https://raw.githubusercontent.com/scsunchen/particle-xmas-tree/main/audio/mix_final_v11.m4a" preload="auto" playsinline webkit-playsinline></audio>
-<button id="hint">🔊 点击开启声音</button>
+<audio id="bgm" src="./audio/christmas-v88.mp3" preload="auto" loop playsinline webkit-playsinline></audio>
+<button type="button" id="hint" aria-label="开启背景音乐">♫ 开启音乐</button>
 <div id="boot">
   <div class="gate-inner">
     <div class="g-eyebrow">MERRY CHRISTMAS · 2026</div>
@@ -230,6 +230,70 @@ window.ready = false;
   const MUTE = QS.has('mute');
   const NOWARM = QS.has('nowarm');   // 诊断用：跳过预热，对比首轮顿挫
   const FROZEN = QS.has('frozen');   // 只测性能/截图时用，不启动播放循环
+
+  // Music has its own clock. Loop the uploaded clip at its original speed.
+  function setupMusic() {
+    if (MUTE || CAPTURE || FROZEN) return () => {};
+    const audio = document.getElementById('bgm');
+    const button = document.getElementById('hint');
+    let enabled = true;
+    let started = false;
+    let attempt = 0;
+    function update() {
+      const on = enabled && !audio.paused;
+      button.textContent = on ? '♫ 音乐开' : '♫ 开启音乐';
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', on ? '关闭背景音乐' : '开启背景音乐');
+      button.classList.add('show');
+    }
+    async function start() {
+      if (!enabled || document.hidden || !audio.paused) return;
+      started = true;
+      const current = ++attempt;
+      audio.muted = false;
+      try {
+        await audio.play();
+      } catch (err) {
+        if (current !== attempt || document.hidden) return;
+        if (audio.error) {
+          button.textContent = '音乐加载失败，点击重试';
+          button.classList.add('show');
+          return;
+        }
+      }
+      if (current === attempt) update();
+    }
+    function pause() {
+      ++attempt;
+      audio.pause();
+    }
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      if (!audio.paused) {
+        enabled = false;
+        pause();
+        update();
+      } else {
+        enabled = true;
+        if (audio.error) audio.load();
+        start();
+      }
+    });
+    function unlock(event) {
+      if (event.target !== button && !audio.error) start();
+    }
+    for (const name of ['pointerdown','touchend','click','keydown']) {
+      document.addEventListener(name, unlock, {passive:true});
+    }
+    document.addEventListener('WeixinJSBridgeReady', start);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pause();
+      else if (started || window.ready) start();
+    });
+    audio.addEventListener('playing', update);
+    return start;
+  }
+  const startMusic = setupMusic();
 
   const canvas = document.getElementById('gl');
   canvas.addEventListener('webglcontextlost', (event) => {
@@ -2569,8 +2633,7 @@ window.ready = false;
     const cam = fitCamera(getCamera(t), W / H);
     const vp = mulMat(perspective(cam.fov * Math.PI / 180, W / H, 0.1, 140), lookAt(cam.eye, cam.center, cam.up));
 
-    // Exact 117.2 BPM beat pulse matching Snigellin - Sakura Tears (0.512s/beat, silent breath 6.3-7.98s, huge Drop @ 8.0s!)
-    // 音轨前 8s 被拉伸 7.5%（8.0→8.6），所以拍间隔从 0.512 变成 0.5504；drop 之后恢复原速
+    // Keep the existing visual pulse timing independent of the looping BGM.
     const beatFrac = t < TD ? (t / 0.5504) % 1.0 : ((t - TD) / 0.512) % 1.0;
     const beatRaw = Math.exp(-beatFrac * 5.2);
     const beatWeight = t < T0 ? 0.25 : (t < 6.8 ? 0.58 : (t < TD - 0.02 ? 0.12 : (t < 17.1 ? 1.0 : 0.42)));
@@ -2724,13 +2787,12 @@ window.ready = false;
   // 片头放慢到 1.6s 后，整支片从 18.0s 顺延 0.6s 到 18.6s：
   // 俯冲保持原版 1.5s、结晶生长保持 5.5s、超新星与终章按原速后移，没有任何一段被压缩。
   const T_SPIRAL = T0 + 1.5;   // 3.1s 俯冲结束 / 螺旋开始
-  const TD = 8.6;              // 超新星 drop（音轨 8.0s 拉伸后落在这里）
+  const TD = 8.6;              // 树顶亮起时刻
   const TC = 13.6;             // 终章开始
   const LOOP = 18.6;
   const stageEl = document.getElementById('stage');
   const bootEl = document.getElementById('boot');
-  const hintEl = document.getElementById('hint');
-  const audioEl = document.getElementById('bgm');
+
   const gBar = document.getElementById('gBar');
   const gStat = document.getElementById('gStat');
 
@@ -2767,7 +2829,7 @@ window.ready = false;
     setTimeout(() => bootEl.remove(), 900);
   }
 
-  // 整体节奏放慢约 18%，音画保持同步。
+  // 动画保留原速度，背景音乐独立播放。
   const PLAYBACK_RATE = 0.82;
   function nowT() {
     return Math.min(LOOP, ((performance.now() - t0) / 1000 * PLAYBACK_RATE));
@@ -2816,7 +2878,6 @@ window.ready = false;
     if (!CAPTURE) governor(dt);
     if (timeline >= LOOP) {
       playing = false;
-      if (audioEl) { audioEl.pause(); try { audioEl.currentTime = 0; } catch(e) {} }
       // 主剧情只播一遍；结束后保持镜头和祝福不动，让树上的粒子、星光与星云继续轻柔流动。
       idleStartedAt = ts;
       requestAnimationFrame(idleFrame);
@@ -2843,49 +2904,8 @@ window.ready = false;
     playing = true;
     t0 = performance.now();
     lastTs = 0; emaMs = 16; frames = 0;
-    if (audioEl && !MUTE) { try { audioEl.currentTime = 0; audioEl.playbackRate = PLAYBACK_RATE; } catch(e) {} }
     requestAnimationFrame(frame);
   }
-  // 主剧情只播放一次；结束后不显示重播入口，树的粒子与星光持续动态待机。
-  if (audioEl) audioEl.loop = false;
-
-  /* ---------------- 声音：静音起播，点一下开声 ----------------
-     内嵌 WebView / 手机浏览器都会拦「带声音的自动播放」，
-     但放行静音自动播放，所以画面先跑起来，声音等一次触碰再开。 */
-  let soundOn = false;
-  function startSilent() {
-    if (!audioEl || MUTE) return;
-    audioEl.playbackRate = PLAYBACK_RATE;
-    audioEl.muted = true;
-    const p = audioEl.play();
-    if (p && p.then) {
-      p.then(() => { if (!soundOn && hintEl) hintEl.classList.add('show'); })
-       .catch(() => { if (hintEl) hintEl.classList.add('show'); });
-    }
-  }
-  function unmute() {
-    if (!audioEl || MUTE || soundOn) return;
-    audioEl.playbackRate = PLAYBACK_RATE;
-    soundOn = true;
-    audioEl.muted = false;
-    try { audioEl.volume = 1; } catch (e) {}
-    // 如果之前被自动播放策略挡住，音轨从 0 开始会跟画面错位，先对齐到当前画面时间
-    try {
-      if (audioEl.paused) audioEl.currentTime = Math.max(0, (lastT || 0) % LOOP);
-    } catch (e) {}
-    const p = audioEl.play();
-    if (p && p.catch) {
-      p.then(() => hintEl && hintEl.classList.remove('show')).catch(() => {
-        audioEl.muted = true; soundOn = false;
-        if (hintEl) hintEl.classList.add('show');
-      });
-    } else if (hintEl) hintEl.classList.remove('show');
-  }
-
-  if (audioEl) audioEl.addEventListener('error', () => {
-    if (hintEl) hintEl.classList.remove('show');   // 音轨缺失就别提示“开启声音”
-  });
-
   if (!CAPTURE && !FROZEN) {
 
   // 视角控制绑定在整个舞台，而非单独 canvas，兼容微信内置浏览器的指针捕获差异。
@@ -3022,10 +3042,6 @@ window.ready = false;
     s.style.left = ev.clientX + 'px'; s.style.top = ev.clientY + 'px';
     sparkLayer.appendChild(s); s.addEventListener('animationend', () => s.remove(), {once:true});
   }, {passive:true});
-    if (hintEl) hintEl.addEventListener('click', (e) => { e.stopPropagation(); unmute(); });
-    document.addEventListener('pointerdown', () => { if (!soundOn) unmute(); }, { passive: true });
-    document.addEventListener('touchstart', () => { if (!soundOn) unmute(); }, { passive: true });
-
     // 页面切到后台时暂停时间轴；回到前台只从暂停位置继续。
     // 如果整段已经播放完，绝不因 visibilitychange 再次自动启动。
     let resumeAfterVisibility = false;
@@ -3035,16 +3051,11 @@ window.ready = false;
         resumeAfterVisibility = playing;
         if (playing) pausedTimeline = nowT();
         playing = false;
-        if (audioEl) audioEl.pause();
       } else if (resumeAfterVisibility && pausedTimeline < LOOP) {
         resumeAfterVisibility = false;
         t0 = performance.now() - pausedTimeline / PLAYBACK_RATE * 1000;
         playing = true;
         lastTs = 0;
-        if (audioEl && !MUTE) {
-          try { audioEl.currentTime = Math.min(pausedTimeline, LOOP); } catch(e) {}
-          audioEl.play().catch(() => {});
-        }
         requestAnimationFrame(frame);
       } else {
         resumeAfterVisibility = false;
@@ -3121,7 +3132,7 @@ window.ready = false;
     await nextPaint();
     if (CAPTURE) { bootDone(); return; }
     if (FROZEN) { bootDone(); return; }
-    startSilent();
+    startMusic();
     play();
     bootDone();
   })();
