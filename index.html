@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v88 | Christmas BGM, sound on by default -->
+  <!-- BUILD: 2026-12-25-v89 | start music immediately before WebGL boot -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -233,11 +233,10 @@ window.ready = false;
 
   // Music has its own clock. Loop the uploaded clip at its original speed.
   function setupMusic() {
-    if (MUTE || CAPTURE || FROZEN) return () => {};
+    if (MUTE || CAPTURE || FROZEN) return;
     const audio = document.getElementById('bgm');
     const button = document.getElementById('hint');
     let enabled = true;
-    let started = false;
     let attempt = 0;
     function update() {
       const on = enabled && !audio.paused;
@@ -248,7 +247,7 @@ window.ready = false;
     }
     async function start() {
       if (!enabled || document.hidden || !audio.paused) return;
-      started = true;
+      audio.autoplay = true;
       const current = ++attempt;
       audio.muted = false;
       try {
@@ -265,6 +264,7 @@ window.ready = false;
     }
     function pause() {
       ++attempt;
+      audio.autoplay = false;
       audio.pause();
     }
     button.addEventListener('click', event => {
@@ -288,12 +288,14 @@ window.ready = false;
     document.addEventListener('WeixinJSBridgeReady', start);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) pause();
-      else if (started || window.ready) start();
+      else start();
     });
     audio.addEventListener('playing', update);
-    return start;
+    window.addEventListener('pageshow', start);
+    // Begin at initial document parse, before WebGL setup and shader warm-up.
+    start();
   }
-  const startMusic = setupMusic();
+  setupMusic();
 
   const canvas = document.getElementById('gl');
   canvas.addEventListener('webglcontextlost', (event) => {
@@ -3132,7 +3134,6 @@ window.ready = false;
     await nextPaint();
     if (CAPTURE) { bootDone(); return; }
     if (FROZEN) { bootDone(); return; }
-    startMusic();
     play();
     bootDone();
   })();
