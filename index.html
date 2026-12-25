@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v84 | restore-star-luminance-add-dedicated-gold-halo -->
+  <!-- BUILD: 2026-12-25-v85 | centered-ruby-bow-and-faceted-gold-star -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -608,7 +608,7 @@ window.ready = false;
     uniform float uTD;      // drop / 超新星时刻（原版 8.0s，整片顺延后为 8.6s）
     uniform float uTW;      // 结晶生长起点（原版 2.5s，顺延后为 3.1s）
     uniform float uTapRate;
-    uniform float uShakeTime; uniform float uShakeAmp;
+    uniform vec2 uSway; uniform float uFlex;
     uniform float uAwakenAge; // tap-triggered 3D helix light-up, crown star and fireworks
     uniform float uTap0X; uniform float uTap0Z; uniform float uTap0Time; uniform float uTap0Active;
     uniform float uTap1X; uniform float uTap1Z; uniform float uTap1Time; uniform float uTap1Active;
@@ -616,7 +616,6 @@ window.ready = false;
     out vec3 vCol;
     out float vKind;
     out float vAlpha;
-    out float vAux;
 
     float sstep(float e0, float e1, float x){
       float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
@@ -640,7 +639,6 @@ window.ready = false;
       float kind = aMeta.z;
       float aux = aMeta.w;
       float alpha = 1.0;
-      vAux = aux;
 
       if (uCull > 0.5 && ((kind > 7.5 && kind < 8.5 && !(uAwakenAge > 3.25 && uAwakenAge < 5.7)) || (kind > 10.5 && kind < 12.5) || kind > 13.5)) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0;
@@ -1186,21 +1184,6 @@ window.ready = false;
         sz *= (0.92 + riseWave * 0.36 + birthFlash * 0.35);
       }
 
-      // KIND 13: PERMANENT SOLID CROWN TOPPER (five-point star + red bow).
-      // Dedicated material path: no snowfall, no timed ignition, no convergence culling.
-      else if (kind < 13.5) {
-        // Keep the star's real metallic facet values; the dedicated glow is a separate particle.
-        bool isHalo = aux > 0.5;
-        if (isHalo) {
-          col = vec3(1.0, 0.68, 0.30);
-          alpha = 0.84;
-        } else {
-          col = min(col * 0.88, vec3(0.82));
-          alpha = 0.94;
-        }
-        sz *= 1.0;
-      }
-
       // Live Mirror Reflection Pass across y = floorY (-2.65) with radial star-sea wave shimmer!
       if (uReflect < 0.0) {
         if (pos.y < floorY) {
@@ -1239,18 +1222,10 @@ window.ready = false;
 
       // A real tree-wide sway: foliage, garlands, and the sculpted trunk move
       // together around the trunk base. No tree particles detach or fade away.
-      float shakeAge = (uTime - uShakeTime) * uTapRate;
-      if (uShakeAmp > 0.001 && shakeAge >= 0.0 && shakeAge < 3.6
-          && (kind < 2.5 || (kind > 4.5 && kind < 7.5) || (kind > 8.5 && kind < 12.5) || (kind > 12.5 && kind < 13.5))) {
-        float h = clamp((pos.y + 2.65) / 6.03, 0.0, 1.0);
-        float envelope = exp(-shakeAge * 1.05);
-        float waveX = sin(shakeAge * 8.2) * 0.39 * uShakeAmp * envelope;
-        float waveZ = sin(shakeAge * 7.1 + 0.8) * 0.26 * uShakeAmp * envelope;
-        float trunkWeight = (kind > 8.5 && kind < 9.5) ? 0.90 : 1.0;
-        float heightWeight = kind > 8.5 ? clamp((pos.y + 2.65) / 2.2, 0.0, 1.0) : h;
-        pos.x += heightWeight * waveX * trunkWeight;
-        pos.z += heightWeight * waveZ * trunkWeight;
-        pos.x += heightWeight * sin(shakeAge * 8.2 + 0.45) * 0.075 * uShakeAmp * envelope;
+      if (kind < 2.5 || (kind > 4.5 && kind < 7.5) || (kind > 8.5 && kind < 12.5)) {
+        float h = clamp((pos.y + 2.65) / (kind > 8.5 ? 2.2 : 6.03), 0.0, 1.0);
+        float weight = (kind > 8.5 && kind < 9.5) ? 0.90 : 1.0;
+        pos.xz += h * (uSway * weight + vec2(uFlex,0.0));
       }
 
       // Tap-triggered 3D Christmas magic: a real helical wave climbs the tree surface.
@@ -1293,33 +1268,13 @@ window.ready = false;
                   : (kind > 2.5 && kind < 3.5) ? 3.8
                   : (kind > 3.5 && kind < 4.5) ? 1.4
                   : 2.05;
-      float crownScale = 1.0;
-      // Lower the minimum too: otherwise the clamp cancels much of the size reduction.
-      bool isBow = kind > 13.1 && kind < 13.5;
-      bool isHalo = kind > 12.5 && kind < 13.1 && aux > 0.5;
-      float crownMin = (kind > 12.5 && kind < 13.5) ? (isHalo ? 12.0 : (isBow ? 2.0 : 1.1)) : minPt;
-      float crownMax = (kind > 12.5 && kind < 13.5) ? (isHalo ? 84.0 : (isBow ? 8.0 : 3.96)) : maxPt;
-      if (kind > 12.5 && kind < 13.5) {
-        if (isBow) {
-          // Keep the bow's full ruby color and give each satin particle enough screen area to read as fabric.
-          alpha *= 0.96;
-          sz *= 1.35;
-        } else if (isHalo) {
-          // Dedicated broad point sprite: large enough for a soft, separate corona around the star.
-          sz *= 1.0;
-        } else {
-          // Preserve v83's +10% star footprint calibration without crushing its color or opacity.
-          sz *= 0.682;
-        }
-      }
-      gl_PointSize = clamp(sz * (uHeight * 0.52) / dist * crownScale, crownMin, crownMax);
+      gl_PointSize = clamp(sz * (uHeight * 0.52) / dist, minPt, maxPt);
     }
   `, `#version 300 es
     precision highp float;
     in vec3 vCol;
     in float vKind;
     in float vAlpha;
-    in float vAux;
     out vec4 fragColor;
     void main() {
       if (vAlpha <= 0.002) discard;
@@ -1329,29 +1284,7 @@ window.ready = false;
       float r = sqrt(r2);
 
       float shape = 0.0;
-      if (vKind > 12.5 && vKind < 13.1) {
-        if (vAux > 0.5) {
-          // Soft, warm gold corona. Smooth radial falloff; no hard circular sticker edge.
-          float haloEdge = 1.0 - smoothstep(0.72, 1.0, r);
-          float innerAura = exp(-r2 * 4.0) * 0.96;
-          float outerAura = exp(-r2 * 1.7) * 0.54;
-          shape = (innerAura + outerAura) * haloEdge;
-        } else {
-          // Polished metallic star: directional reflection and a crisp, controlled glint.
-          float edge = 1.0 - smoothstep(0.90, 1.0, r);
-          float broadReflection = exp(-((p.x + 0.28) * (p.x + 0.28) * 5.0 + (p.y - 0.34) * (p.y - 0.34) * 8.0));
-          float sharpGlint = exp(-((p.x + 0.34) * (p.x + 0.34) * 58.0 + (p.y - 0.42) * (p.y - 0.42) * 92.0));
-          shape = edge * (0.78 + broadReflection * 0.22 + sharpGlint * 0.62);
-        }
-      } else if (vKind > 13.1 && vKind < 13.5) {
-        // Ruby satin bow: a solid fabric surface with broad sheen, narrow rolled-edge highlights and soft folds.
-        float edge = 1.0 - smoothstep(0.91, 1.0, r);
-        float broadSheen = exp(-((p.x + 0.18) * (p.x + 0.18) * 3.2 + (p.y - 0.28) * (p.y - 0.28) * 5.5));
-        float satinFold = exp(-abs(p.y + 0.12) * 20.0) * exp(-abs(p.x - 0.10) * 1.8);
-        float rolledEdge = exp(-abs(p.y - 0.58) * 34.0) * exp(-abs(p.x + 0.08) * 2.0);
-        float glint = exp(-((p.x + 0.34) * (p.x + 0.34) * 72.0 + (p.y - 0.40) * (p.y - 0.40) * 100.0));
-        shape = edge * (0.72 + broadSheen * 0.24 + satinFold * 0.10 + rolledEdge * 0.16 + glint * 0.24);
-      } else if (vKind > 4.5 && vKind < 5.5) {
+      if (vKind > 4.5 && vKind < 5.5) {
         // Razor-sharp 8-point Star of Bethlehem
         float core = exp(-r * 6.8);
         float ray1 = exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 1.45);
@@ -1410,8 +1343,7 @@ window.ready = false;
         float micro = (exp(-abs(p.x) * 22.0) * exp(-abs(p.y) * 5.5) + exp(-abs(p.y) * 22.0) * exp(-abs(p.x) * 5.5)) * 0.22;
         shape = core + glow + micro;
       }
-      float crownOutput = (vKind > 13.1 && vKind < 13.5) ? 0.20 : 1.0;
-      fragColor = vec4(vCol * shape * vAlpha * crownOutput, 1.0);
+      fragColor = vec4(vCol * shape * vAlpha, 0.0);
     }
   `);
 
@@ -1473,7 +1405,8 @@ window.ready = false;
       return fract((p3.x + p3.y) * p3.z);
     }
     void main(){
-      vec3 hdr = texture(uScene, uv).rgb;
+      vec4 scene = texture(uScene, uv);
+      vec3 hdr = scene.rgb;
       if (uSS > 1.001) {
         // 超采样时才做 4-tap 旋转网格降采样 + 微反差锐化，1:1 渲染时省掉 8 次纹理采样
         hdr = (
@@ -1494,7 +1427,10 @@ window.ready = false;
       vec3 b1 = texture(uBloom1, uv).rgb;
       vec3 b2 = texture(uBloom2, uv).rgb;
       vec3 fl = texture(uFlare, uv).rgb;
-      vec3 col = hdr + b1 * 0.42 + b2 * 0.30 + fl * vec3(1.14, 0.94, 0.72) * 0.20;
+      // Scene alpha stores transmission through the topper. Keep the tree's
+      // white bloom from washing through opaque satin, while retaining gold glare.
+      float glare = mix(0.12, 1.0, max(scene.a, smoothstep(0.055,0.24,hdr.g)));
+      vec3 col = hdr + glare * (b1 * 0.42 + b2 * 0.30 + fl * vec3(1.14, 0.94, 0.72) * 0.20);
       // 保持全画面原始曝光；远景树体高亮已在粒子着色阶段单独控制。
       col = aces(col * 1.08);
       col = pow(col, vec3(1.0 / 2.2));
@@ -1512,6 +1448,131 @@ window.ready = false;
     }
   `);
 
+  // The whole ornament shares one 3D anchor, including during orbit and tree shake.
+  // Work in tree units. Project the anchor once and keep the front facing the viewer.
+  const topperProg = makeProg(`#version 300 es
+    layout(location=0) in vec2 p;
+    uniform mat4 uVP;
+    uniform vec2 uFocal, uSway;
+    uniform float uTop;
+    out vec2 local;
+    void main(){
+      local = p * vec2(1.0, 1.18) - vec2(0.0, 0.20);
+      gl_Position = uVP * vec4(uSway.x, uTop, uSway.y, 1.0);
+      gl_Position.xy += local * uFocal;
+    }
+  `, `#version 300 es
+    precision highp float;
+    in vec2 local;
+    out vec4 fragColor;
+    uniform float uTime, uTurn;
+    const float R = 0.375;
+    const float PI = 3.14159265;
+    float sq(float x){return x*x;}
+    float mask(float d, float aa){return 1.0 - smoothstep(-aa, aa, d);}
+    float det(vec2 a, vec2 b){return a.x*b.y-a.y*b.x;}
+    void layer(inout vec4 dst, vec3 rgb, float a){
+      dst = mix(dst, vec4(rgb,1.0), a);
+    }
+
+    // Ten triangles with a raised central ridge. Trace the front facets in
+    // local coordinates so even a distant tip gets subpixel edge coverage.
+    void gold(inout vec4 col, vec2 pt, float aa){
+      vec2 p = pt/R;
+      float px = aa/R;
+      float tilt = 0.24*uTurn;
+      p.x /= sqrt(1.0-tilt*tilt);
+      vec2 peak = vec2(tilt,0.075)*0.38;
+      float r = length(p);
+      float a = mod(atan(p.x,p.y)+PI/5.0, 2.0*PI/5.0)-PI/5.0;
+      vec2 q = r*vec2(sin(abs(a)),cos(a)) - vec2(0,1);
+      vec2 edge = vec2(0.25275,-0.65212);
+      float d = length(q-edge*clamp(dot(q,edge)/dot(edge,edge),0.0,1.0))*sign(det(edge,q));
+      float aura = (0.155*exp(-1.3*r*r) + 0.21*exp(-8.0*max(d,0.0))) * mask(r-2.34,0.20);
+      col.rgb += vec3(1.0,0.52,0.105)*aura;
+      if(d>px) return;
+      vec2 v = vec2(0,1);
+      vec3 color = vec3(1.2,0.76,0.20);
+      vec3 light = normalize(vec3(-0.58+0.28*uTurn,0.68,0.57));
+      for(int i=1;i<=10;++i){
+        float ang = float(i)*PI/5.0;
+        vec2 w = vec2(sin(ang),cos(ang))*(i%2==0 ? 1.0 : 0.43);
+        vec2 b = v-peak, c = w-peak;
+        vec2 uv = vec2(det(p-peak,c), det(b,p-peak))/det(b,c);
+        if(min(uv.x,uv.y)>=-0.0001){
+          vec3 normal = normalize(cross(vec3(c,-0.38),vec3(b,-0.38)));
+          float diffuse = dot(normal,light);
+          float shine = 0.5+0.5*sin(5.5*normal.x+3.6*normal.y+0.9*uTurn+0.9*r);
+          float value = clamp(0.25+0.50*diffuse+0.32*shine+0.18*r,0.0,1.0);
+          color = mix(vec3(0.23,0.056,0.004),vec3(1.75,0.92,0.18),value*value);
+          float band = exp(-sq((uv.x+uv.y-0.70+0.24*normal.y+0.26*uTurn)*6.0));
+          color += vec3(0.67,0.48,0.19)*band*value;
+          float ridge = min(uv.x,uv.y)*abs(det(b,c))/max(length(b),length(c));
+          color += vec3(0.53,0.30,0.10)*mask(ridge-0.009,px)*0.65;
+          break;
+        }
+        v=w;
+      }
+      color += vec3(1.6,1.02,0.34)*mask(-d-0.026,px);
+      vec2 g = p-vec2(-0.47,0.26);
+      float glint = exp(-dot(g,g)*160.0) + 0.52*exp(-min(abs(g.x),abs(g.y))*65.0-length(g)*6.0);
+      color += vec3(2.7,2.2,1.2)*glint*(0.60+0.40*sin(uTime*2.4));
+      layer(col,color,mask(d,px));
+    }
+
+    vec3 satin(float light, float gloss){
+      return vec3(0.052,0.0006,0.003)+vec3(0.67,0.004,0.014)*max(light,0.0)
+             + vec3(0.50,0.052,0.041)*gloss;
+    }
+    void ribbon(inout vec4 col, vec2 p, float aa){
+      float side = sign(p.x);
+      float x = abs(p.x);
+      float y = p.y;
+      // Two draped tails with an angled swallowtail cut and rolled hems.
+      float t = clamp(-y/0.625,0.0,1.0);
+      float cx = 0.048+0.244*t+0.034*sin(4.6*t)+side*0.019*t;
+      float width = 0.067+0.027*sin(2.2*t);
+      float u = (x-cx)/width;
+      float end = 0.610+side*0.019+0.021*u-0.063*(1.0-abs(u));
+      float tail = max(abs(x-cx)-width,max(y,-y-end));
+      float stripe = exp(-sq((u+0.45-0.25*sin(t*7.0))*3.3));
+      float light = 0.40+0.22*cos(u*3.6+t*4.4)+0.16*sin(t*10.0);
+      float gloss = stripe*0.41+0.22*exp(-sq((abs(u)-0.92)*14.0));
+      float shadow = smoothstep(0.10,0.27,-y);
+      layer(col,satin(light,gloss)*(0.34+0.66*shadow),mask(tail,aa));
+
+      // Gathered fabric fans out from the central knot, curling over at the ends.
+      float s = clamp(x/0.448,0.0,1.0);
+      float center = 0.012+0.048*s+side*0.010*s;
+      float halfH = 0.054+0.125*smoothstep(0.0,0.83,s);
+      float v = (y-center)/halfH;
+      float edge = x-0.451+0.058*v*v;
+      float loop = max(abs(y-center)-halfH,edge);
+      float fold = v+0.12*sin(4.6*s+side*0.6);
+      float crease = exp(-sq((fold+0.22)*5.0));
+      float rim = exp(-sq((v-0.90)*13.0))+exp(-sq((v+0.91)*16.0));
+      float curl = exp(-sq((edge+0.044)*31.0));
+      light = 0.33+0.29*cos(3.7*fold-0.6)+0.22*s-0.43*crease*(1.0-s);
+      gloss = 0.44*curl+0.46*exp(-sq((fold-0.40)*4.3))*(1.0-s)+0.36*rim;
+      vec3 silk = satin(light,gloss)*(0.38+0.62*smoothstep(0.11,0.42,s));
+      silk *= 1.0-0.64*smoothstep(-0.044,0.0,edge);
+      layer(col,silk,mask(loop,aa));
+
+      vec2 k = abs(p)-vec2(0.049,0.046);
+      float knot = length(max(k,0.0))+min(max(k.x,k.y),0.0)-0.033;
+      light = 0.23+0.48*exp(-sq(p.x*16.0))+2.2*y+0.15*exp(-sq((y+0.059)*110.0));
+      gloss = 0.62*exp(-sq((p.x+0.038)*55.0)-sq((y-0.02)*14.0));
+      layer(col,satin(light,gloss),mask(knot,aa));
+    }
+    void main(){
+      float aa = 0.68*fwidth(local.x);
+      vec4 col = vec4(0.0);
+      if(local.y>-0.93) gold(col,local,aa);
+      if(local.y < -0.23) ribbon(col,local+vec2(0.0,0.515),aa);
+      fragColor = col*smoothstep(0.74,1.40,uTime);
+    }
+  `);
+
   await initStep(0.42, '着色器编译完成');
 
   // =========================================================================
@@ -1519,26 +1580,6 @@ window.ready = false;
   // =========================================================================
   const positions = [], colors = [], metas = [];
   function pushP(x, y, z, r, g, b, size, kind, aux) {
-    // Crown topper: reduce actual model dimensions and particle footprint, not just a size multiplier.
-    if (kind > 12.5 && kind < 13.5) {
-      // Star stays deliberately compact; bow geometry and particle footprint are enlarged independently.
-      const isBow = kind > 13.1;
-      const crownXYScale = isBow ? 1.12 : 0.528;
-      x *= crownXYScale;
-      y = topY + (y - topY) * crownXYScale;
-      z *= 0.68;
-      const isHalo = !isBow && aux > 0.5;
-      if (isBow) {
-        // Move the complete bow to the upper-right OUTSIDE the tree silhouette.
-        x += 0.90;
-        y += 0.28;
-        z += 0.12;
-        size *= 1.70;
-      } else if (!isHalo) {
-        // Keep the star's original gold facet colors; only its mesh/particle sizing is scaled.
-        size *= 0.462;
-      }
-    }
     positions.push(x, y, z);
     colors.push(r, g, b);
     metas.push(size, rng(), kind, aux);
@@ -1807,157 +1848,9 @@ window.ready = false;
       cr, cg, cb, sz, 4.0, rng() * 0.55);
   }
 
-  // Layer 6: SOLID VOLUMETRIC FIVE-POINT GOLD STAR + RUBY RED BOW.
-  // The star is a filled particle-surface mesh, not an outline or wireframe.
-  // Kind 4 is the stable, non-animated material path; Kind 6 is a timed convergence effect and disappears after 0.62s.
-  const crownStarOuter = 0.44;
-  const crownStarInner = 0.195;
-  const crownStarDepth = 0.125;
-  const crownStarOutline = [];
-  for (let k = 0; k < 10; k++) {
-    const angle = Math.PI / 2 + k * Math.PI / 5;
-    const radius = (k % 2 === 0) ? crownStarOuter : crownStarInner;
-    crownStarOutline.push([Math.cos(angle) * radius, Math.sin(angle) * radius]);
-  }
-
-  // One camera-facing radial light sprite sits behind the solid star mesh.
-  // Its own shader falloff creates the gold halo and feeds the existing HDR bloom threshold.
-  pushP(0, topY, -0.28, 1.0, 0.68, 0.30, 0.78, 13.0, 1.0);
-
-  // Front face: ten filled triangular gold facets rise toward a raised central ridge.
-  // Dense barycentric sampling closes every triangle into a continuous, solid surface.
-  const starFacetColors = [
-    [0.72, 0.43, 0.085], [0.82, 0.61, 0.22],
-    [0.62, 0.34, 0.055], [0.88, 0.70, 0.34],
-    [0.74, 0.46, 0.10]
-  ];
-  const starCenterZ = 0.34;
-  const starRimZ = 0.085;
-  for (let k = 0; k < 10; k++) {
-    const a = crownStarOutline[k];
-    const b = crownStarOutline[(k + 1) % 10];
-    const c = starFacetColors[k % starFacetColors.length];
-    const density = 13;
-    for (let i = 0; i <= density; i++) {
-      for (let j = 0; j <= density - i; j++) {
-        const u = i / density, v = j / density, w = 1 - u - v;
-        const x = a[0] * u + b[0] * v;
-        const y = a[1] * u + b[1] * v;
-        const z = starCenterZ * w + starRimZ * (u + v);
-        const facetShade = 0.88 + 0.12 * (1 - u * 0.45 - v * 0.25);
-        const highlight = (i + j) % 13 === 0;
-        pushP(x, topY + y, z,
-          Math.min(1.25, c[0] * facetShade + (highlight ? 0.12 : 0)),
-          Math.min(1.20, c[1] * facetShade + (highlight ? 0.10 : 0)),
-          Math.min(1.10, c[2] * facetShade + (highlight ? 0.07 : 0)),
-          0.062 + rng() * 0.014, 13.0, 0.0);
-      }
-    }
-  }
-
-  // Back face is also filled; its lower ridge and darker gold give the topper real thickness.
-  for (let k = 0; k < 10; k++) {
-    const a = crownStarOutline[k];
-    const b = crownStarOutline[(k + 1) % 10];
-    for (let i = 0; i <= 8; i++) {
-      for (let j = 0; j <= 8 - i; j++) {
-        const u = i / 8, v = j / 8, w = 1 - u - v;
-        pushP(a[0] * u + b[0] * v, topY + a[1] * u + b[1] * v,
-          -0.25 * w - 0.10 * (u + v),
-          0.76, 0.43, 0.075, 0.058 + rng() * 0.012, 13.0, 0.0);
-      }
-    }
-  }
-
-  // Thick beveled sidewalls join front and back edges; crisp bright ridges define five points.
-  for (let k = 0; k < 10; k++) {
-    const p = crownStarOutline[k], q = crownStarOutline[(k + 1) % 10];
-    for (let j = 0; j <= 16; j++) {
-      const t = j / 16;
-      const x = p[0] + (q[0] - p[0]) * t;
-      const y = p[1] + (q[1] - p[1]) * t;
-      for (let d = 0; d <= 3; d++) {
-        const f = d / 3;
-        pushP(x, topY + y, starRimZ * (1 - f) - 0.30 * f,
-          1.00, 0.70 + 0.20 * (1 - f), 0.20 + 0.28 * (1 - f),
-          0.082 + rng() * 0.020, 13.0, 0.0);
-      }
-    }
-    // Fine polished edge highlight on the five outer tips.
-    for (let j = 0; j <= 24; j++) {
-      const t = j / 24;
-      pushP(p[0] * (1 - t) + q[0] * t,
-        topY + p[1] * (1 - t) + q[1] * t,
-        0.145, 1.00, 0.91, 0.56, 0.052, 13.0, 0.0);
-    }
-  }
-
-  // Small central champagne glint only; it no longer masks the solid star with a giant flare.
-  pushP(0, topY, 0.38, 1.00, 0.98, 0.82, 0.19, 13.0, 0.0);
-  pushP(0, topY, 0.39, 1.00, 0.78, 0.30, 0.10, 13.0, 0.0);
-
-  // A dimensional ruby-red satin bow immediately beneath the five-point star.
-  const bowY = -0.76;
-  const bowRed = [0.72, 0.018, 0.045];
-  const bowLight = [0.92, 0.12, 0.16];
-  const bowDark = [0.30, 0.006, 0.014];
-  // Two plump loops, layered as filled elliptical bands with raised folds.
-  for (let side = -1; side <= 1; side += 2) {
-    for (let layer = 0; layer < 8; layer++) {
-      for (let j = 0; j < 64; j++) {
-        const a = j / 64 * Math.PI * 2;
-        const scale = 0.72 + layer * 0.030;
-        const x = side * (0.13 + 0.29 * Math.cos(a) * scale);
-        const y = bowY + 0.205 * Math.sin(a) * scale;
-        const z = 0.22 + 0.045 * Math.cos(a) + (layer - 3.5) * 0.008;
-        const highlight = (j % 16 < 4) || layer === 7;
-        pushP(x, topY + y, z,
-          highlight ? bowLight[0] : bowRed[0],
-          highlight ? bowLight[1] : bowRed[1],
-          highlight ? bowLight[2] : bowRed[2],
-          0.042 + rng() * 0.010, 13.2, 0.0);
-      }
-    }
-    for (let j = 0; j < 48; j++) {
-      const t = j / 47;
-      pushP(side * (0.10 + 0.29 * t),
-        topY + bowY + 0.12 * Math.sin(t * Math.PI) * (side > 0 ? 1 : -1),
-        0.315, 0.72, 0.075, 0.10, 0.050, 13.2, 0.0);
-    }
-  }
-  // Two curved, tapered hanging satin tails with brighter rolled edges.
-  for (let side = -1; side <= 1; side += 2) {
-    for (let j = 0; j < 84; j++) {
-      const t = j / 83;
-      const centerX = side * (0.07 + 0.24 * t + 0.045 * Math.sin(t * Math.PI));
-      const centerY = bowY - 0.12 - 0.52 * t;
-      const width = 0.105 * (1.0 - 0.52 * t);
-      for (let strip = -3; strip <= 3; strip++) {
-        const u = strip / 3;
-        const x = centerX + u * width;
-        const y = centerY + 0.035 * Math.sin(t * Math.PI * 2) * u;
-        const z = 0.25 + 0.035 * (1.0 - Math.abs(u));
-        const edge = Math.abs(u) > 0.70;
-        pushP(x, topY + y, z,
-          edge ? bowLight[0] : bowRed[0],
-          edge ? bowLight[1] : bowRed[1],
-          edge ? bowLight[2] : bowRed[2],
-          0.038 + rng() * 0.010, 13.2, 0.0);
-      }
-    }
-  }
-  // Raised ruby knot.
-  for (let i = 0; i < 150; i++) {
-    const a = i * 2.39996323;
-    const y = ((i % 13) / 12 - 0.5) * 0.14;
-    const r = 0.105 * Math.sqrt(Math.max(0.0, 1.0 - (y / 0.105) * (y / 0.105)));
-    const front = i % 4 !== 0;
-    pushP(Math.cos(a) * r, topY + bowY + y, 0.34 + Math.sin(a) * r * 0.65,
-      front ? bowLight[0] : bowDark[0],
-      front ? bowLight[1] : bowDark[1],
-      front ? bowLight[2] : bowDark[2],
-      0.050 + rng() * 0.012, 13.2, 0.0);
-  }
+  // The former particle topper consumed 4,613 star and 4,796 bow random
+  // values. Keep every subsequent particle (including fireworks) in place.
+  for (let i = 0; i < 4613 + 4796; i++) rng();
 
   // Layer 7 (Kind 6): 36,000 OPULENT IMPERIAL GILDED ASTROLABE STAR-RINGS + SLEEK JEWEL GEMS + WAKES + CORE!
   for (let ring = 0; ring < 3; ring++) {
@@ -2368,6 +2261,12 @@ window.ready = false;
 
     // 待机时以舒缓速度持续环绕，让树体与地面的星河产生整体旋转视差。
     angle += idleOrbitTime * 0.85 + userOrbit.yaw;
+    // On wide screens the offset orbit brings the tip close to the upper
+    // edge. Leave headroom through the full turn, keeping the zoom unchanged.
+    const wide = smoothstep(1.40, 16 / 9, W / H);
+    const finale = smoothstep(TC, TC + 1.65, t);
+    lookY += wide * smoothstep(TD + 0.8, TC, t) *
+      (0.27 + finale * (0.24 + 0.34 * Math.sin(angle)));
     radius *= userOrbit.zoom;
     // 将用户俯仰角作为真正的球面轨道角度处理，而不是简单抬高/压低相机。
     // 水平角不设边界，可连续绕树旋转任意圈；俯仰接近极点但避免相机翻转奇异。
@@ -2512,6 +2411,7 @@ window.ready = false;
     };
   }
 
+  window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
   let lastT = 0;
   let treeAwakeningTime = -100;
   let treeShakeTime = -100;
@@ -2608,6 +2508,12 @@ window.ready = false;
     gl.blendFunc(gl.ONE, gl.ONE);
 
     // 两趟（倒影 / 主体）共用同一套 uniform，抽出来只为少写一遍
+    // Compute the same sway once for the particle tree and its ornament.
+    const age = (t - treeShakeTime) * (playing ? 1.0 : 5.5555556);
+    const amp = age >= 0 && age < 3.6 ? treeShakeAmp * Math.exp(-age * 1.05) : 0;
+    const waveX = Math.sin(age * 8.2) * 0.39 * amp;
+    const waveZ = Math.sin(age * 7.1 + 0.8) * 0.26 * amp;
+    const flex = Math.sin(age * 8.2 + 0.45) * 0.075 * amp;
     function drawParticles(reflect) {
       gl.useProgram(partProg);
       gl.bindVertexArray(pVAO);
@@ -2623,8 +2529,8 @@ window.ready = false;
       gl.uniform1f(U(partProg, 'uTD'), TD);
       gl.uniform1f(U(partProg, 'uTW'), T_SPIRAL);
       gl.uniform1f(U(partProg, 'uTapRate'), playing ? 1.0 : 5.5555556);
-      gl.uniform1f(U(partProg, 'uShakeTime'), treeShakeTime);
-      gl.uniform1f(U(partProg, 'uShakeAmp'), treeShakeAmp);
+      gl.uniform2f(U(partProg, 'uSway'), waveX, waveZ);
+      gl.uniform1f(U(partProg, 'uFlex'), flex);
       const awakenAge = treeAwakeningTime < -50 ? -100 : (t - treeAwakeningTime) * (playing ? 1.0 : 5.5555556);
       gl.uniform1f(U(partProg, 'uAwakenAge'), awakenAge);
       const taps = window.__tapRipples;
@@ -2645,6 +2551,22 @@ window.ready = false;
 
     // 1B. MAIN 3D PARTICLES (~385,000 Pinpoint Crystal Boughs, V-Needles, Ribbons, Trunk, Star-Sea, Fireworks!)
     drawParticles(1.0);
+
+    // Composite the opaque satin and gold before bloom. Only the halo is additive.
+    if (t > 0.74) {
+      gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(topperProg);
+      gl.bindVertexArray(quadVAO);
+      gl.uniformMatrix4fv(U(topperProg, 'uVP'), false, vp);
+      const f = 1 / Math.tan(cam.fov * Math.PI / 360);
+      gl.uniform2f(U(topperProg, 'uFocal'), f * H / W, f);
+      gl.uniform2f(U(topperProg, 'uSway'), waveX + flex, waveZ);
+      gl.uniform1f(U(topperProg, 'uTop'), topY + 0.025);
+      gl.uniform1f(U(topperProg, 'uTime'), t);
+      const azimuth = Math.atan2(cam.eye[0]-cam.center[0],cam.eye[2]-cam.center[2]);
+      gl.uniform1f(U(topperProg, 'uTurn'), Math.sin(azimuth));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
 
     // 2. Two-tier thresholded HDR bloom (crisp bright-pass threshold preserves every colorful crystal micro-spark!)
     const snowLite = !!window.__snowPerformanceMode;
@@ -2857,7 +2779,6 @@ window.ready = false;
   // 统一使用 Pointer Events 管理单指拖动与双指缩放，避免微信里 Pointer/Touch 两套事件互相抢占。
   const activePointers = new Map();
   let touchPinching = false, pinchLastDistance = 0;
-  window.__tapRipples = Array.from({length: 3}, () => ({x: 0, z: 0, time: -100, active: 0}));
   let nextTapSlot = 0;
   // 仅轻触树身触发；动画完整结束后才重新开放触发。
   let awakeningLocked = false;
