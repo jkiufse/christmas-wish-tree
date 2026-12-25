@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v92 | synchronized crystal, water, snow and fireworks effects -->
+  <!-- BUILD: 2026-12-25-v93 | Always, a Christmas wish -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<title>鎏金星河 · 圣夜织梦 — Black-Gold Crystal Master</title>
+<title>愿你不止圣诞快乐 · 圣诞许愿树</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -93,86 +93,46 @@
     position: absolute; inset: 0; pointer-events: none;
     font-family: "Georgia", "Songti SC", "STSong", "Noto Serif SC", "Microsoft YaHei", serif;
   }
-  /* 桌面版尺寸全部按视口高度缩：1080p 下与设计稿逐像素一致，窗口变矮也不会撞在一起 */
+  /* Letter D: the signature sits alongside the larger second line. */
   .title-block {
-    position: absolute;
-    left: clamp(24px, 5vw, 96px);
-    top: clamp(44px, 21.3vh, 230px);
-    color: #fff8e6;
+    position:absolute; left:5vw; top:32%; width:35vw;
+    font-size:min(2.65vw,5vh); line-height:1.45; white-space:nowrap;
+    color:#fff3dc; text-shadow:0 2px 14px #060402,0 0 34px #f6bb563d;
   }
-  .eyebrow {
-    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-    font-size: clamp(10px, 1.48vh, 16px); font-weight: 500; letter-spacing: 0.46em; text-transform: uppercase;
-    color: rgba(255, 224, 140, 0.92);
-    margin-bottom: clamp(8px, 2.04vh, 22px);
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
-    opacity: 0;
+  .title-block > *, #elEyebrow {opacity:0}
+  #elLine1 {font-size:.68em; color:#f4d49b; letter-spacing:.14em; margin-bottom:.4em}
+  #elLine2 {font-size:1em; letter-spacing:.055em; font-weight:400}
+  #elSub {display:block; width:4.15em; margin:.28em 0 0 auto; color:#efd097}
+  #elEyebrow {position:absolute; width:35vw; left:4.5vw; top:13%; color:#f6d499;
+    filter:drop-shadow(0 0 5px #ffd88488)}
+  #elRule {transform-origin:left center}
+  #overlay:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#040308b8,transparent 49%);
+    opacity:0;transition:opacity 1s}
+  #overlay.letter:before {opacity:1}
+  @media (max-aspect-ratio: 5/4) {
+    .title-block {left:7vw;top:auto;width:86vw;bottom:max(8.2vh,calc(env(safe-area-inset-bottom) + 58px));
+      font-size:min(4.90vw,5.35vh)}
+    #elLine1 {font-size:.69em; margin-bottom:.3em}
+    #elSub {position:absolute;right:0;bottom:-.13em;width:4.1em;margin:0}
+    #elEyebrow {left:6vw;top:max(8vh,calc(env(safe-area-inset-top) + 52px));width:88vw}
+    #overlay:before {background:linear-gradient(0deg,#040308e0 0%,#05040bc9 16%,transparent 29%)}
   }
-  .headline-line {
-    font-size: clamp(26px, 7.78vh, 84px); font-weight: 400; line-height: 1.12; letter-spacing: 0.11em;
-    background: linear-gradient(112deg, #e8be66 0%, #fff2cc 24%, #ffffff 42%, #ffcf64 58%, #fff6dd 82%, #e8be66 100%);
-    background-size: 240% 100%;
-    background-position: 0% 50%;
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 6px 28px rgba(255, 198, 82, 0.34));
-    opacity: 0;
+  @media (max-aspect-ratio:5/4) and (min-aspect-ratio:4/5) {
+    .title-block {bottom:max(6vh,calc(env(safe-area-inset-bottom) + 54px));font-size: min(4.9vw,4.65vh)}
+    #elEyebrow {top:3%;width:66vw;left:5vw}
   }
-  .rule {
-    width: clamp(96px, 17vh, 184px); height: 2px;
-    margin: clamp(12px, 2.6vh, 28px) 0 clamp(10px, 2.22vh, 24px);
-    background: linear-gradient(90deg, rgba(255,216,118,0.85) 0%, #ffffff 28%, rgba(255,232,165,0.82) 55%, transparent 100%);
-    background-size: 220% 100%;
-    background-position: 0% 50%;
-    transform-origin: left center;
-    opacity: 0;
+  @media (max-aspect-ratio:5/4) and (max-height:590px) {
+    #elEyebrow {width:56vw;top:8%;left:3vw}
+    .title-block {font-size:min(4.1vh,4.9vw)}
   }
-  .sub {
-    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-    font-size: clamp(13px, 2.5vh, 27px); font-weight: 300; letter-spacing: 0.36em;
-    color: rgba(248, 244, 232, 0.90);
-    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
-    opacity: 0;
-  }
-  .tag-bottom {
-    position: absolute;
-    left: clamp(24px, 5vw, 96px);
-    bottom: clamp(20px, 6.67vh, 72px);
-    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-    font-size: clamp(10px, 1.3vh, 14px); letter-spacing: 0.36em;
-    color: rgba(226, 206, 165, 0.56);
-    opacity: 0;
-  }
-
-  /* 竖屏 / 窄屏：标题组改为底部居中，字号随视口收缩 */
-  @media (max-aspect-ratio: 1/1), (max-width: 700px) {
-    .title-block { left: 7vw; right: 7vw; top: auto; bottom: 13vh; text-align: center; }
-    .eyebrow { font-size: clamp(9px, 2.5vw, 12px); letter-spacing: 0.34em; margin-bottom: 12px; }
-    .headline-line { font-size: clamp(30px, 10vw, 54px); letter-spacing: 0.09em; line-height: 1.16; }
-    .rule { width: 34vw; margin: 14px auto 12px; }
-    .sub { font-size: clamp(11px, 3.3vw, 15px); letter-spacing: 0.24em; }
-    .tag-bottom {
-      left: 0; right: 0; bottom: calc(6vh + env(safe-area-inset-bottom));
-      text-align: center; font-size: 10px; letter-spacing: 0.22em;
-    }
-  }
-  /* 横屏矮屏（手机横放）：标题缩小，避免压住树顶 */
-  @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-    .title-block { left: 6vw; top: 16vh; }
-    .eyebrow { font-size: 10px; margin-bottom: 10px; }
-    .headline-line { font-size: clamp(26px, 4.6vh, 40px); letter-spacing: 0.09em; }
-    .rule { width: 120px; margin: 10px 0 9px; }
-    .sub { font-size: 12px; letter-spacing: 0.22em; }
-    .tag-bottom { left: 6vw; bottom: 8vh; font-size: 10px; }
-  }
-
-  /* 专属祝福：沿用原片尾文字的渐显节奏，不干扰粒子主动画 */
-  .sub.personal-wish { letter-spacing: 0.12em; line-height: 1.75; max-width: min(78vw, 720px); }
-  .tag-bottom.personal-from { letter-spacing: 0.22em; }
-  @media (max-width: 700px) {
-    .sub.personal-wish { max-width: 84vw; font-size: clamp(12px, 3.5vw, 16px); letter-spacing: 0.08em; line-height: 1.8; }
-    .tag-bottom.personal-from { font-size: 10px; letter-spacing: 0.16em; }
-  }
-
+  .credit {position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:12px;z-index:18;
+    color:#eed7b6a8;font:12px/1.6 sans-serif}
+  .credit summary {list-style:none;cursor:pointer;font:italic 16px Georgia,serif;border:1px solid #eed7b666;
+    border-radius:100%;text-align:center;width:23px;height:23px;line-height:21px}
+  .credit summary::-webkit-details-marker{display:none}
+  .credit div {position:absolute;bottom:32px;width:min(310px,85vw);padding:12px;background:#0a0a10ed;border-radius:10px}
+  .credit a {color:#ffedc6}
+  body.capture .credit {display:none}
 /* 独立祝福层：不依赖原片尾标题动画的 DOM 更新 */
 #personalWishCard{position:fixed;z-index:25;left:50%;bottom:clamp(64px,12vh,130px);width:min(88vw,760px);transform:translate(-50%,18px);text-align:center;pointer-events:none;opacity:0;transition:opacity 3.2s ease,transform 3.2s ease;color:#fff3d5;text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 28px rgba(255,211,132,.35);font-family:Georgia,"Songti SC","Noto Serif SC",serif}
 #personalWishCard.visible{opacity:1;transform:translate(-50%,0)}
@@ -209,14 +169,28 @@ body.snow-ready #snowOff{display:block}
 <div id="stage">
 <canvas id="gl"></canvas>
 <div id="overlay">
+  <svg id="elEyebrow" viewBox="0 0 610 100" aria-hidden="true" fill="none" stroke="currentColor">
+    <defs>
+      <path id="branch93" d="M0 0V-18 M-5 -13L0 -8L5 -13 M-3 -17L0 -14L3 -17"/>
+      <path id="diamond93" d="M0 -11 Q1 -1 8 0 Q1 1 0 11 Q-1 1 -8 0 Q-1 -1 0 -11" fill="#ffe7ae" stroke="none"/>
+    </defs>
+    <path opacity=".66" d="M0 69 Q153 -42 300 45 Q428 129 609 7"/>
+    <use href="#diamond93" transform="translate(65 31) scale(.82)"/>
+    <use href="#diamond93" transform="translate(503 59) scale(.92)"/>
+    <use href="#diamond93" transform="translate(561 35) scale(.56)"/>
+    <g transform="translate(301 46) scale(1.12)" stroke="#fff0ce" stroke-width="1.25">
+      <use href="#branch93"/><use href="#branch93" transform="rotate(60)"/><use href="#branch93" transform="rotate(120)"/>
+      <use href="#branch93" transform="rotate(180)"/><use href="#branch93" transform="rotate(240)"/><use href="#branch93" transform="rotate(300)"/>
+    </g>
+  </svg>
   <div class="title-block">
-    <div class="eyebrow" id="elEyebrow">WINTER SYMPHONY · 2026</div>
-    <div class="headline-line" id="elLine1">鎏金星河</div>
-    <div class="headline-line" id="elLine2">圣夜织梦</div>
-    <div class="rule" id="elRule"></div>
-    <div class="sub" id="elSub">MERRY CHRISTMAS</div>
+    <div id="elLine1">愿你不止圣诞快乐，</div>
+    <div id="elLine2">更要朝朝暮暮，岁岁年年。</div>
+    <svg id="elSub" viewBox="0 0 205 83" role="img" aria-label="Always">
+      <text x="99" y="55" text-anchor="middle" fill="currentColor" font-family="Baskerville, Georgia, Times New Roman, serif" font-size="54" font-style="italic">Always</text>
+      <path id="elRule" d="M8 73 C98 57 230 57 172 74 Q138 85 161 82" stroke="currentColor" stroke-width="1.4" fill="none"/>
+    </svg>
   </div>
-  <div class="tag-bottom" id="elTag">CRYSTAL GOLD · 3D PARTICLE EDITION</div>
 </div>
 </div>
 <canvas id="skySnow" aria-hidden="true"></canvas>
@@ -227,8 +201,8 @@ body.snow-ready #snowOff{display:block}
 <div id="boot">
   <div class="gate-inner">
     <div class="g-eyebrow">MERRY CHRISTMAS · 2026</div>
-    <div class="g-title">圣夜织梦</div>
-    <div class="g-sub">鎏金星河 · 3D PARTICLE</div>
+    <div class="g-title">圣诞快乐</div>
+    <div class="g-sub">愿你岁岁平安</div>
     <div class="g-bar"><i id="gBar"></i></div>
     <div class="g-stat" id="gStat">正在铺开星河 · 0%</div>
     <div class="entry">
@@ -2685,17 +2659,9 @@ window.ready = false;
   const elLine2 = document.getElementById('elLine2');
   const elRule = document.getElementById('elRule');
   const elSub = document.getElementById('elSub');
-  const elTag = document.getElementById('elTag');
-  // 个性化祝福通过分享链接参数传入；只写入文本节点，避免注入 HTML。
-  const wishTo = (QS.get('to') || '').trim().slice(0, 24);
-  const wishText = (QS.get('wish') || '').trim().slice(0, 100);
-  const wishFrom = (QS.get('from') || '').trim().slice(0, 24);
-  if (wishTo || wishText || wishFrom) {
-    if (wishTo) { elEyebrow.textContent = 'A CHRISTMAS WISH FOR'; elLine1.textContent = wishTo; }
-    if (wishText) { elLine2.textContent = '圣诞祝福'; elSub.textContent = wishText; elSub.classList.add('personal-wish'); }
-    if (wishFrom) { elTag.textContent = '来自 · ' + wishFrom; elTag.classList.add('personal-from'); }
-  }
-
+  const letter = document.getElementById('overlay');
+  const personal = ['to','wish','from'].some(key => (QS.get(key)||'').trim());
+  if (personal) letter.hidden = true;
 
   const _styleCache = new WeakMap();
   function setStyle(el, prop, val) {
@@ -2716,27 +2682,14 @@ window.ready = false;
       setStyle(el, 'opacity', op.toFixed(4));
       setStyle(el, 'transform', `translateY(${((1 - s) * dy).toFixed(2)}px)`);
     }
-    setReveal(elEyebrow, 13.80, 18);
-    setReveal(elLine1, 13.94, 28);
-    setReveal(elLine2, 14.08, 28);
-    setReveal(elSub, 14.38, 20);
-    setReveal(elTag, 14.55, 12);
-
-    if (t < 14.22) {
-      setStyle(elRule, 'opacity', '0');
-      setStyle(elRule, 'transform', 'scaleX(0)');
-    } else {
-      const rs = spring(t - 14.22, 12.0, 0.85);
-      setStyle(elRule, 'opacity', (smoothstep(14.22, 14.55, t) * fadeOut).toFixed(4));
-      setStyle(elRule, 'transform', `scaleX(${Math.max(0, rs).toFixed(4)})`);
-      // Haute-joaillerie restrained molten-gold shimmer sweep across headline & gold divider rule!
-      const sweep = clamp((t - 14.45) / 3.8, 0, 1);
-      const posPct = (100 - sweep * 100).toFixed(2);
-      const posPct2 = (100 - clamp((t - 14.45) / 3.8, 0, 1) * 100).toFixed(2);
-      setStyle(elLine1, 'backgroundPosition', `${posPct}% 50%`);
-      setStyle(elLine2, 'backgroundPosition', `${posPct2}% 50%`);
-      setStyle(elRule, 'backgroundPosition', `${posPct}% 50%`);
-    }
+    if (personal) return;
+    if (t>=13.8) letter.classList.add('letter'); else letter.classList.remove('letter');
+    setReveal(elEyebrow,13.80,10);
+    setReveal(elLine1,14.08,16);
+    setReveal(elLine2,14.65,18);
+    setReveal(elSub,15.35,8);
+    const flourish = smoothstep(15.55,16.65,t);
+    setStyle(elRule,'transform','scaleX('+flourish.toFixed(3)+')');
   }
 
   // 竖屏 / 窄屏：相机整体后撤 + 收敛横向偏移，保证整棵树入画；16:9 及更宽时原样返回
@@ -3356,7 +3309,7 @@ window.ready = false;
   window.ready = false;
 });
 </script>
-<div style="position:fixed;left:12px;bottom:10px;z-index:30;color:rgba(255,235,200,.38);font:10px/1.5 sans-serif;letter-spacing:.08em;pointer-events:none">Based on “鎏金星河 · 圣夜织梦” · Original: github.com/scsunchen/particle-xmas-tree</div>
+<details class="credit"><summary aria-label="作品来源">i</summary><div>基于《鎏金星河 · 圣夜织梦》制作<br><a href="https://github.com/scsunchen/particle-xmas-tree" target="_blank" rel="noopener">github.com/scsunchen/particle-xmas-tree</a></div></details>
 <div id="personalWishCard" aria-live="polite">
   <div class="pw-to" id="pwTo"></div>
   <div class="pw-message" id="pwMessage"></div>
@@ -3371,7 +3324,7 @@ window.ready = false;
   if(!to&&!wish&&!from)return;
   const card=document.getElementById('personalWishCard');
   document.getElementById('pwTo').textContent=to?'TO · '+to:'';
-  document.getElementById('pwMessage').textContent=wish||'愿这个圣诞，有温暖相伴。';
+  document.getElementById('pwMessage').textContent=wish||'愿你不止圣诞快乐，更要朝朝暮暮，岁岁年年。';
   document.getElementById('pwFrom').textContent=from?'— '+from+' —':'';
   // 主动画先完整播放，再让祝福缓缓浮现。
   window.addEventListener('tree-start',()=>window.setTimeout(()=>{window.dispatchEvent(new Event('tree-wish'));card.classList.add('visible');document.body.classList.add('wish-ready');},Math.round(14500/0.82)),{once:true});
