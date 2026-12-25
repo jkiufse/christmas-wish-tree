@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- BUILD: 2026-12-25-v85 | centered-ruby-bow-and-faceted-gold-star -->
+  <!-- BUILD: 2026-12-25-v86 | twinkling gold and ruby particle topper -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#010205">
@@ -1429,7 +1429,7 @@ window.ready = false;
       vec3 fl = texture(uFlare, uv).rgb;
       // Scene alpha stores transmission through the topper. Keep the tree's
       // white bloom from washing through opaque satin, while retaining gold glare.
-      float glare = mix(0.12, 1.0, max(scene.a, smoothstep(0.055,0.24,hdr.g)));
+      float glare = mix(0.045, 1.0, max(scene.a, smoothstep(0.09,0.38,hdr.g)));
       vec3 col = hdr + glare * (b1 * 0.42 + b2 * 0.30 + fl * vec3(1.14, 0.94, 0.72) * 0.20);
       // 保持全画面原始曝光；远景树体高亮已在粒子着色阶段单独控制。
       col = aces(col * 1.08);
@@ -1488,7 +1488,7 @@ window.ready = false;
       vec2 q = r*vec2(sin(abs(a)),cos(a)) - vec2(0,1);
       vec2 edge = vec2(0.25275,-0.65212);
       float d = length(q-edge*clamp(dot(q,edge)/dot(edge,edge),0.0,1.0))*sign(det(edge,q));
-      float aura = (0.155*exp(-1.3*r*r) + 0.21*exp(-8.0*max(d,0.0))) * mask(r-2.34,0.20);
+      float aura = (0.082*exp(-1.3*r*r) + 0.10*exp(-8.0*max(d,0.0))) * mask(r-2.34,0.20);
       col.rgb += vec3(1.0,0.52,0.105)*aura;
       if(d>px) return;
       vec2 v = vec2(0,1);
@@ -1564,11 +1564,67 @@ window.ready = false;
       gloss = 0.62*exp(-sq((p.x+0.038)*55.0)-sq((y-0.02)*14.0));
       layer(col,satin(light,gloss),mask(knot,aa));
     }
+    // Seed each particle in ornament space so its position survives orbit,
+    // resizing and shake. Only its light and subpixel drift vary with time.
+    vec3 seed3(vec2 cell){
+      vec3 h = fract(cell.xyx * vec3(0.1031,0.1030,0.0973));
+      h += dot(h,h.yxz+33.33);
+      return fract((h.xxy+h.yzz)*h.zyx);
+    }
+    vec2 grains(vec2 p, float stepSize, float pixel, float clock){
+      vec2 grid = p/stepSize;
+      vec2 base = floor(grid);
+      vec2 f = fract(grid);
+      float blur = min(pixel/stepSize,1.25);
+      vec2 sum = vec2(0.0);
+      for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+        vec2 cell = vec2(float(i),float(j));
+        vec3 h = seed3(base+cell);
+        vec2 q = f-cell-0.5-(h.xy-0.5)*0.87;
+        float phase = 6.28318*h.x + clock*(1.2+2.5*h.y);
+        q += 0.044*vec2(cos(phase),sin(phase));
+        float d2 = dot(q,q);
+        if(d2>1.45) continue;
+        float pulse = 0.5+0.5*sin(phase+5.2*h.z);
+        float flash = pow(pulse,12.0)*smoothstep(0.74,0.98,h.z);
+        float radius = 0.13 + 0.11*h.z + 0.045*pulse;
+        float width2 = radius*radius + 0.13*blur*blur;
+        float core = exp(-d2/width2)*radius*radius/width2;
+        float glow = exp(-d2*4.5);
+        float ray = exp(-min(abs(q.x),abs(q.y))*18.0 - d2*2.6);
+        sum.x += (core+0.038*glow)*(0.42+0.75*pulse+0.58*h.z);
+        sum.y += flash*(core*3.2+0.77*ray+0.23*glow);
+      }
+      return sum;
+    }
     void main(){
-      float aa = 0.68*fwidth(local.x);
+      float pixel = fwidth(local.x);
+      float aa = 0.68*pixel;
       vec4 col = vec4(0.0);
       if(local.y>-0.93) gold(col,local,aa);
+      bool star = col.a > 0.0;
       if(local.y < -0.23) ribbon(col,local+vec2(0.0,0.515),aa);
+      if(col.a>0.001){
+        float clock = min(uTime,18.6) + max(0.0,uTime-18.6)*5.55556;
+        vec2 xy = mat2(0.96,0.28,-0.28,0.96)*local;
+        vec2 dust = grains(xy,0.030,pixel,clock);
+        vec2 fine = grains(local+vec2(1.92,3.45),0.013,pixel,clock);
+        float specks = dust.x + fine.x*0.36;
+        float twinkle = dust.y + fine.y*0.32;
+        vec3 glint = star ? vec3(2.9,1.95,0.78) : vec3(1.9,0.34,0.24);
+        vec3 tint = star ? vec3(0.31,0.14,0.018) : vec3(0.19,0.001,0.005);
+        col.rgb = col.rgb*(0.074+1.32*specks) + col.a*(tint*specks+glint*twinkle);
+        if(!star){
+          vec2 k = local+vec2(0.0,0.515);
+          float angle = atan(k.y,k.x);
+          float bead = floor(angle*3.18310+0.5)*0.314159;
+          vec2 delta = k-0.074*vec2(cos(bead),sin(bead));
+          float w2 = 0.000069+0.12*pixel*pixel;
+          float chain = exp(-dot(delta,delta)/w2)*0.000069/w2;
+          float sparkle = 1.24+0.6*cos(3.0*clock+bead*7.0);
+          col.rgb += vec3(1.55,0.84,0.20)*chain*sparkle;
+        }
+      }
       fragColor = col*smoothstep(0.74,1.40,uTime);
     }
   `);
@@ -2552,7 +2608,7 @@ window.ready = false;
     // 1B. MAIN 3D PARTICLES (~385,000 Pinpoint Crystal Boughs, V-Needles, Ribbons, Trunk, Star-Sea, Fireworks!)
     drawParticles(1.0);
 
-    // Composite the opaque satin and gold before bloom. Only the halo is additive.
+    // The particle silhouette masks the bright branches behind the ornament.
     if (t > 0.74) {
       gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(topperProg);
